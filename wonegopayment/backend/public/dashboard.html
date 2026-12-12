@@ -1,0 +1,2478 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Owngo Wallet — Admin Operations Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <style>
+    :root {
+      --bg-app: #080c14;
+      --bg-sidebar: #0b111d;
+      --bg-surface: #0f1726;
+      --bg-surface-elevated: #162035;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-tertiary: #94a3b8;
+      --brand-emerald: #10b981;
+      --brand-emerald-hover: #34d399;
+      --brand-emerald-subtle: rgba(16, 185, 129, 0.12);
+      --brand-emerald-border: rgba(16, 185, 129, 0.30);
+      --brand-amber: #fbbf24;
+      --brand-sky: #38bdf8;
+      --brand-red: #ef4444;
+      --font-heading: 'Outfit', sans-serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { overflow-x: clip; width: 100%; }
+    body { font-family: var(--font-body); background: var(--bg-app); color: var(--text-primary); min-height: 100vh; }
+    h1, h2, h3, .font-head { font-family: var(--font-heading); letter-spacing: -0.02em; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* Login */
+    .login-wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .login-brand img {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--brand-emerald-border);
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-tertiary);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: 2px solid var(--brand-emerald);
+      border-color: transparent;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: var(--brand-emerald);
+      color: #032217;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--brand-emerald-hover);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.btn-sec {
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    button.btn-sec:hover {
+      border-color: var(--border-strong);
+    }
+
+    button.btn-sky {
+      background: var(--brand-sky);
+      color: #082f49;
+    }
+
+    button.btn-sm {
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    /* Shell */
+    .app-shell {
+      display: block;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--bg-sidebar); border-right: 1px solid var(--border-subtle);
+      padding: 18px 14px; display: flex; flex-direction: column; gap: 18px;
+      position: fixed; top: 0; left: 0; bottom: 0; width: 248px; z-index: 40; overflow-y: auto;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .nav-btn {
+      width: 100%;
+      justify-content: flex-start;
+      background: transparent;
+      color: var(--text-tertiary);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-weight: 500;
+      font-size: 0.88rem;
+    }
+
+    .nav-btn:hover {
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+    }
+
+    .nav-btn.active {
+      background: var(--brand-emerald-subtle);
+      color: var(--brand-emerald);
+      border: 1px solid var(--brand-emerald-border);
+      font-weight: 700;
+    }
+
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      margin-left: 248px;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      background: rgba(8, 12, 20, 0.90);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .topbar-title-wrap { min-width: 0; flex: 1; }
+    .topbar-title { font-weight: 700; font-size: 1.06rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-sub { font-size: 0.75rem; color: var(--text-tertiary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .topbar-time { display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--text-tertiary); }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand-emerald); display: inline-block; flex-shrink: 0; }
+    .topbar-actions { display: flex; gap: 6px; align-items: center; }
+
+    .content {
+      padding: 20px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Filter Bar & Searchable Driver Dropdown */
+    .filter-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .filter-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .period-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .period-pill {
+      background: var(--bg-app);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      padding: 7px 12px;
+      border-radius: 9999px;
+      font-size: 0.79rem;
+      font-weight: 600;
+    }
+
+    .period-pill:hover {
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+    }
+
+    .period-pill.active {
+      background: var(--brand-emerald-subtle);
+      color: var(--brand-emerald);
+      border-color: var(--brand-emerald-border);
+      font-weight: 700;
+    }
+
+    .filter-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .filter-field {
+      min-width: 170px;
+    }
+
+    /* Custom Searchable Driver Dropdown */
+    .driver-combo {
+      position: relative;
+      min-width: 275px;
+      width: 320px;
+      max-width: 100%;
+    }
+
+    .combo-trigger {
+      width: 100%;
+      justify-content: space-between;
+      text-align: left;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-weight: 500;
+      font-size: 0.86rem;
+    }
+
+    .combo-trigger:hover {
+      background: var(--bg-app);
+      border-color: var(--brand-emerald-border);
+    }
+
+    .combo-trigger-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .combo-icons {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      margin-left: 8px;
+    }
+
+    .combo-clear {
+      display: inline-grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-secondary);
+      font-size: 0.7rem;
+      line-height: 1;
+    }
+
+    .combo-clear:hover {
+      background: rgba(239, 68, 68, 0.28);
+      color: #fca5a5;
+    }
+
+    .combo-arrow {
+      color: var(--text-tertiary);
+      font-size: 0.78rem;
+    }
+
+    .combo-panel {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      width: 100%;
+      max-width: calc(100vw - 28px);
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.68);
+      z-index: 75;
+      overflow: hidden;
+    }
+
+    .combo-search-wrap {
+      padding: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+
+    .combo-search-wrap input {
+      padding: 8px 10px;
+      font-size: 0.83rem;
+      background: var(--bg-app);
+    }
+
+    .combo-list {
+      max-height: 300px;
+      overflow-y: auto;
+      padding: 6px;
+      display: grid;
+      gap: 2px;
+    }
+
+    .combo-item {
+      width: 100%;
+      justify-content: space-between;
+      text-align: left;
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid transparent;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 0.84rem;
+    }
+
+    .combo-item:hover,
+    .combo-item.highlighted {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .combo-item.selected {
+      background: var(--brand-emerald-subtle);
+      border-color: var(--brand-emerald-border);
+      color: var(--brand-emerald);
+    }
+
+    .combo-item-meta {
+      font-size: 0.73rem;
+      color: var(--text-tertiary);
+      margin-top: 2px;
+    }
+
+    .combo-empty {
+      padding: 14px 10px;
+      text-align: center;
+      color: var(--text-tertiary);
+      font-size: 0.82rem;
+    }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px;
+      min-width: 0;
+    }
+
+    .kpi-card.kpi-highlight {
+      border-color: var(--brand-emerald-border);
+      background: linear-gradient(160deg, var(--bg-surface), rgba(16, 185, 129, 0.07));
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-tertiary);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .kpi-val {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin-top: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .kpi-sub {
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+      margin-top: 5px;
+      line-height: 1.35;
+    }
+
+    @media (max-width: 1180px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .kpi-card {
+        padding: 12px;
+      }
+
+      .kpi-label {
+        font-size: 0.65rem;
+      }
+
+      .kpi-val {
+        font-size: 1.18rem;
+      }
+
+      .kpi-sub {
+        font-size: 0.69rem;
+      }
+
+      .driver-combo {
+        width: 100%;
+        min-width: 0;
+      }
+    }
+
+    @media (max-width: 330px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Panels & Tables */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 18px;
+      min-width: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      font-size: 1.04rem;
+      font-weight: 700;
+      font-family: var(--font-heading);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .toolbar input,
+    .toolbar select {
+      width: auto;
+      min-width: 150px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .two-col>* {
+      min-width: 0;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--text-tertiary);
+      font-weight: 600;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Badges */
+    .badge {
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .b-green {
+      background: var(--brand-emerald-subtle);
+      color: var(--brand-emerald);
+      border: 1px solid var(--brand-emerald-border);
+    }
+
+    .b-amber {
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--brand-amber);
+    }
+
+    .b-red {
+      background: rgba(239, 68, 68, 0.16);
+      color: #f87171;
+    }
+
+    .b-sky {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--brand-sky);
+    }
+
+    .b-slate {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-secondary);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    pre {
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      z-index: 80;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 540px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 55;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 960px) {
+      .app-shell {
+        display: block;
+      }
+      .main-area {
+        margin-left: 0;
+      }
+
+      .sidebar {
+        position: fixed;
+        left: -270px;
+        top: 0;
+        bottom: 0;
+        width: 255px;
+        z-index: 60;
+        transition: left 0.2s ease;
+      }
+
+      .sidebar.open {
+        left: 0;
+      }
+
+      .sidebar-backdrop.open {
+        display: block;
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+
+      .content {
+        padding: 14px;
+      }
+
+      .filter-field {
+        flex: 1 1 140px;
+      }
+
+      .toolbar input,
+      .toolbar select {
+        flex: 1 1 130px;
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 10px 12px;
+        gap: 8px;
+      }
+      .topbar-title { font-size: 0.98rem; }
+      .topbar-right {
+        justify-content: space-between;
+        width: 100%;
+        padding-top: 6px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      .content {
+        padding: 12px;
+      }
+
+      .filter-bar {
+        padding: 12px;
+        gap: 10px;
+      }
+
+      .panel {
+        padding: 14px;
+        margin-bottom: 14px;
+      }
+
+      .period-pills {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+        gap: 6px;
+      }
+
+      .period-pill {
+        padding: 8px 4px;
+        font-size: 0.74rem;
+        width: 100%;
+        text-align: center;
+      }
+
+      .filter-group {
+        width: 100%;
+        gap: 8px;
+      }
+
+      .filter-group>div,
+      .filter-field {
+        width: 100%;
+        min-width: 0;
+        flex: 1 1 100%;
+      }
+
+      .driver-combo {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      input,
+      select,
+      textarea {
+        font-size: 16px;
+        min-height: 42px;
+      }
+
+      th,
+      td {
+        padding: 9px 8px;
+        font-size: 0.79rem;
+      }
+
+      .toolbar {
+        width: 100%;
+      }
+
+      .toolbar input,
+      .toolbar select {
+        min-width: 0;
+        width: 100%;
+        flex: 1 1 100%;
+      }
+    }
+
+    .pager-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.78rem;
+      color: var(--text-tertiary);
+    }
+
+    .pager-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pager-controls select {
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      border-radius: 8px;
+      width: auto;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- LOGIN GATE -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="login-brand">
+        <img src="/assets/owngo-wallet-logo.jpg" alt="Owngo Wallet Logo" />
+        <div>
+          <div class="font-head" style="font-size:1.2rem; font-weight:700;">Owngo Wallet Console</div>
+          <div style="font-size:0.8rem; color:var(--text-tertiary);">Driver Payments &amp; Monthly Revenue Admin</div>
+        </div>
+      </div>
+
+      <div id="loginFormBox" style="display:grid; gap:14px;">
+        <div><label for="adminUserInput">Admin Email / ID</label><input id="adminUserInput" type="email"
+            placeholder="Enter admin email" autocomplete="username" /></div>
+        <div><label for="adminKeyInput">Password</label><input id="adminKeyInput" type="password"
+            placeholder="Enter admin password" autocomplete="current-password" /></div>
+        <button onclick="loginAdmin()" style="width:100%; padding:12px;">Sign In to Console</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <button type="button" class="btn-sec btn-sm" onclick="toggleForgotView(true)" style="width:100%;">Forgot Password? Reset via Email OTP</button>
+        </div>
+        <div id="loginError" style="color:#f87171; font-size:0.84rem; min-height:18px;"></div>
+      </div>
+
+      <div id="forgotFormBox" class="hidden" style="display:grid; gap:14px;">
+        <div style="font-size:0.85rem; color:var(--text-secondary);">Reset password via 6-digit email OTP</div>
+        <div><label for="forgotEmailInput">Registered Admin Email</label><input id="forgotEmailInput" type="email"
+            placeholder="e.g. axiino237@gmail.com" autocomplete="email" /></div>
+        <button id="btnSendOtp" onclick="sendAdminOtp()" style="width:100%; padding:11px;">Send OTP to Email</button>
+
+        <div id="otpStepBox" class="hidden" style="display:grid; gap:12px; padding-top:6px; border-top:1px solid var(--border-subtle);">
+          <div><label for="forgotOtpInput">6-Digit OTP</label><input id="forgotOtpInput" type="text" inputmode="numeric" maxlength="6"
+              placeholder="Enter 6-digit OTP" /></div>
+          <div><label for="forgotNewPass">New Password (min 6 chars)</label><input id="forgotNewPass" type="password"
+              placeholder="Enter new password" autocomplete="new-password" /></div>
+          <div><label for="forgotConfirmPass">Confirm New Password</label><input id="forgotConfirmPass" type="password"
+              placeholder="Confirm new password" autocomplete="new-password" /></div>
+          <button onclick="resetAdminPassword()" style="width:100%; padding:11px;">Verify OTP &amp; Reset Password</button>
+        </div>
+
+        <button type="button" class="btn-sec btn-sm" onclick="toggleForgotView(false)" style="width:100%;">Back to Sign In</button>
+        <div id="forgotMsg" style="font-size:0.84rem; min-height:18px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONSOLE SHELL -->
+  <div id="dashboardView" class="app-shell hidden">
+    <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+    <aside id="sidebar" class="sidebar" aria-label="Admin Modules">
+      <div class="login-brand" style="margin-bottom:4px;">
+        <img src="/assets/owngo-wallet-logo.jpg" alt="Owngo Wallet" style="width:36px;height:36px;" />
+        <div>
+          <div class="font-head" style="font-weight:700; font-size:1.05rem;">Owngo Wallet</div>
+          <div style="font-size:0.74rem; color:var(--brand-emerald);">Admin Operations</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="overview" onclick="switchTab('overview')">Overview &amp;
+          Monthly</button>
+        <button class="nav-btn" data-tab="drivers" onclick="switchTab('drivers')">Drivers &amp; Cash Collect</button>
+        <button class="nav-btn" data-tab="ledger" onclick="switchTab('ledger')">Payment Ledger</button>
+        <button class="nav-btn" data-tab="accounts" onclick="switchTab('accounts')">Driver Accounts</button>
+        <button class="nav-btn" data-tab="admins" onclick="switchTab('admins')">Admin Team</button>
+      </nav>
+
+      <div style="border-top:1px solid var(--border-subtle); padding-top:12px; display:grid; gap:8px;">
+        <div id="signedAdminBadge" style="font-size:0.76rem; color:var(--text-tertiary); padding:4px 6px; background:var(--bg-app); border-radius:8px; border:1px solid var(--border-subtle); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Signed in: --</div>
+        <a href="/" style="color:var(--brand-emerald); font-size:0.84rem; text-decoration:none; font-weight:600;">View
+          Public Website</a>
+        <button class="btn-sec" onclick="logoutAdmin()" style="width:100%;">Logout</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="btn-sec mobile-menu-btn" onclick="toggleSidebar(true)" aria-label="Open menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="topbar-title-wrap">
+            <div id="pageTitle" class="topbar-title font-head">Sales Overview</div>
+            <div id="healthLine" class="topbar-sub">Connecting...</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="topbar-time mono"><span class="live-dot"></span><span id="lastUpdated">--</span></span>
+          <div class="topbar-actions">
+            <button id="btnAutoRefresh" class="btn-sec btn-sm" onclick="toggleAutoRefresh()">Auto: ON</button>
+            <button class="btn-sm" onclick="loadDashboard()">Refresh</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- UNIFIED GLOBAL PERIOD & SEARCHABLE DRIVER FILTER BAR -->
+        <div class="filter-bar">
+          <div class="filter-top-row">
+            <div class="period-pills" role="group" aria-label="Sales Period Filter">
+              <button type="button" class="period-pill active" data-period="ALL" onclick="setGlobalPeriod('ALL')">All
+                Time</button>
+              <button type="button" class="period-pill" data-period="TODAY"
+                onclick="setGlobalPeriod('TODAY')">Today</button>
+              <button type="button" class="period-pill" data-period="MONTH"
+                onclick="setGlobalPeriod('MONTH')">Monthly</button>
+              <button type="button" class="period-pill" data-period="YEAR"
+                onclick="setGlobalPeriod('YEAR')">Yearly</button>
+              <button type="button" class="period-pill" data-period="DATE" onclick="setGlobalPeriod('DATE')">Specific
+                Date</button>
+              <button type="button" class="period-pill" data-period="RANGE" onclick="setGlobalPeriod('RANGE')">Custom
+                Range</button>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <span id="filterSummaryBadge" class="badge b-green">Showing: All Time • All Drivers</span>
+              <button type="button" class="btn-sec btn-sm" onclick="resetGlobalFilters()">Reset</button>
+            </div>
+          </div>
+
+          <div class="filter-controls-row">
+            <div class="filter-group">
+              <div class="filter-field hidden" id="wrapMonthFilter">
+                <label for="globalMonthFilter">Select Month</label>
+                <select id="globalMonthFilter" onchange="onSubFilterChanged()"></select>
+              </div>
+              <div class="filter-field hidden" id="wrapYearFilter">
+                <label for="globalYearFilter">Select Year</label>
+                <select id="globalYearFilter" onchange="onSubFilterChanged()"></select>
+              </div>
+              <div class="filter-field hidden" id="wrapDateFilter">
+                <label for="globalDateFilter">Select Date</label>
+                <input id="globalDateFilter" type="date" onchange="onSubFilterChanged()" />
+              </div>
+              <div class="filter-field hidden" id="wrapRangeFromFilter">
+                <label for="globalFromFilter">From Date</label>
+                <input id="globalFromFilter" type="date" onchange="onSubFilterChanged()" />
+              </div>
+              <div class="filter-field hidden" id="wrapRangeToFilter">
+                <label for="globalToFilter">To Date</label>
+                <input id="globalToFilter" type="date" onchange="onSubFilterChanged()" />
+              </div>
+
+              <div>
+                <label for="driverComboBtn">Filter by Driver (Searchable • All Drivers)</label>
+                <div class="driver-combo" id="driverCombo">
+                  <button type="button" class="combo-trigger" id="driverComboBtn" onclick="toggleDriverDropdown(event)"
+                    aria-haspopup="listbox" aria-expanded="false">
+                    <span class="combo-trigger-text" id="driverComboLabel">All Drivers (0)</span>
+                    <span class="combo-icons">
+                      <span id="driverComboClear" class="combo-clear hidden" onclick="clearDriverSelection(event)"
+                        title="Show All Drivers">✕</span>
+                      <span class="combo-arrow">▾</span>
+                    </span>
+                  </button>
+                  <div class="combo-panel hidden" id="driverComboPanel">
+                    <div class="combo-search-wrap">
+                      <input type="text" id="driverComboSearch" placeholder="Search name, ID or vehicle..."
+                        oninput="renderDriverDropdownOptions()" onkeydown="handleDriverComboKey(event)"
+                        autocomplete="off" />
+                    </div>
+                    <div class="combo-list" id="driverComboList" role="listbox"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: OVERVIEW & MONTHLY REVENUE -->
+        <div id="tab-overview">
+          <div class="kpi-grid" id="kpis"></div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <span class="panel-title" id="salesChartTitle">Monthly Revenue Breakdown (QR UPI vs Cash Deposited vs
+                  Cash in Hand)</span>
+                <span class="badge b-sky" id="monthlyChartSubtitle" style="margin-left:8px;">All Drivers</span>
+              </div>
+            </div>
+            <div style="height:260px;"><canvas id="chartMonthlyRevenue"></canvas></div>
+          </div>
+
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-head"><span class="panel-title">Payment Mode Split (Filtered)</span></div>
+              <div style="height:230px;"><canvas id="chartModeSplit"></canvas></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><span class="panel-title">QR vs Cash by Driver (₹ • Filtered)</span></div>
+              <div style="height:230px;"><canvas id="chartDriverEarnings"></canvas></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Driver Settlement Snapshot &amp; Cash Collect (Filtered)</span>
+              <button class="btn-sec btn-sm" onclick="switchTab('drivers')">All Drivers View</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Driver</th>
+                    <th>Payments</th>
+                    <th>QR (UPI)</th>
+                    <th>Cash in Hand (Due)</th>
+                    <th>Cash Deposited</th>
+                    <th>Total Sales</th>
+                    <th>Cash Collect</th>
+                  </tr>
+                </thead>
+                <tbody id="overviewDriversBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title" id="breakdownTableTitle">Monthly Revenue Table</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th id="breakdownColLabel">Month</th>
+                    <th>Payments</th>
+                    <th>QR (UPI) Paid</th>
+                    <th>Cash in Hand (Due)</th>
+                    <th>Cash Deposited</th>
+                    <th>Total Cash</th>
+                    <th>Total Sales</th>
+                  </tr>
+                </thead>
+                <tbody id="monthlyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: DRIVERS & CASH COLLECT -->
+        <div id="tab-drivers" class="hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Driver Payments, QR vs Cash &amp; Deposit Collection</span>
+              <div class="toolbar">
+                <input id="driverSearch" placeholder="Search name, ID, vehicle..." oninput="renderDriversTable()" />
+                <select id="driverFilter" onchange="renderDriversTable()">
+                  <option value="ALL">All Drivers</option>
+                  <option value="CASH_DUE">Cash Due</option>
+                  <option value="SETTLED">Settled</option>
+                </select>
+                <button class="btn-sec btn-sm" onclick="exportDriversCsv()">Export CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Driver</th>
+                    <th>Payments</th>
+                    <th>QR (UPI)</th>
+                    <th>Cash in Hand (Due)</th>
+                    <th>Cash Deposited</th>
+                    <th>Total Cash</th>
+                    <th>Total Sales</th>
+                    <th>Failed / Cancelled</th>
+                    <th>Cash Collect</th>
+                  </tr>
+                </thead>
+                <tbody id="driversBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Daily Cash Collection Register (Collected By Admin • Filtered)</span>
+              <div class="toolbar">
+                <input id="collectionSearch" placeholder="Search driver, collector, date..." oninput="debouncedCollectionsSearch()" />
+                <button class="btn-sec btn-sm" onclick="exportCollectionsCsv()">Export CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date (IST)</th>
+                    <th>Time</th>
+                    <th>Driver</th>
+                    <th>Trips</th>
+                    <th>Amount Collected</th>
+                    <th>Collected By (Admin)</th>
+                  </tr>
+                </thead>
+                <tbody id="collectionsBody"></tbody>
+              </table>
+            </div>
+            <div id="collectionsPager" class="pager-bar"></div>
+          </div>
+        </div>
+
+        <!-- TAB: PAYMENT LEDGER -->
+        <div id="tab-ledger" class="hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Payment &amp; Settlement Ledger</span>
+              <div class="toolbar">
+                <input id="rideSearch" placeholder="Search Payment ID, Driver, Razorpay Ref, Amount..." oninput="debouncedRidesSearch()" />
+                <select id="rideStatusFilter" onchange="onRideStatusFilterChange()">
+                  <option value="ALL">All Statuses</option>
+                  <option value="PAID">UPI Paid</option>
+                  <option value="CASH_COLLECTED_LOGGED">Cash in Hand</option>
+                  <option value="CASH_DEPOSITED">Cash Deposited</option>
+                  <option value="PENDING_PAYMENT">Processing</option>
+                  <option value="FAILED">Failed</option>
+                  <option value="CANCELLED">Cancelled</option>
+                </select>
+                <button class="btn-sec btn-sm" onclick="exportRidesCsv()">Export CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date / Time</th>
+                    <th>Payment ID</th>
+                    <th>Driver</th>
+                    <th>Amount</th>
+                    <th>Mode</th>
+                    <th>Reference</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="ridesBody"></tbody>
+              </table>
+            </div>
+            <div id="ridesPager" class="pager-bar"></div>
+          </div>
+        </div>
+
+        <!-- TAB: DRIVER ACCOUNTS -->
+        <div id="tab-accounts" class="hidden">
+          <div id="driverFormPanel" class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Create / Edit Driver Login (Name + ID + Phone + Password)</span>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span id="driverEditBadge" class="badge b-sky hidden"></span>
+                <button id="btnCancelDriverEdit" class="btn-sec btn-sm hidden" type="button" onclick="cancelDriverEdit()">Cancel Edit</button>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div><label>Driver Name</label><input id="newDriverName" placeholder="Full name" /></div>
+              <div><label>Driver ID</label><input id="newDriverId" placeholder="Unique ID" /></div>
+              <div><label>Phone Number</label><input id="newDriverPhone" placeholder="Phone number (e.g. 9876543210)" />
+              </div>
+              <div><label>Vehicle Number</label><input id="newVehicleNo" placeholder="Vehicle number" /></div>
+              <div><label>Password</label><input id="newDriverPin" type="password" placeholder="Required for new driver" /></div>
+              <div><button id="btnSaveDriver" onclick="saveDriverAccount()" style="width:100%;">Save Driver Account</button></div>
+            </div>
+            <div id="driverSaveMsg" style="margin-top:10px; font-size:0.85rem; color:var(--brand-emerald);"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Registered Driver Roster</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Driver ID</th>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Vehicle</th>
+                    <th>Created</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="accountsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: ADMIN TEAM (MULTI-ADMIN) -->
+        <div id="tab-admins" class="hidden">
+          <div id="adminFormPanel" class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Create / Update Admin Account (Multiple Admins)</span>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span id="adminEditBadge" class="badge b-sky hidden"></span>
+                <button id="btnCancelAdminEdit" class="btn-sec btn-sm hidden" type="button" onclick="cancelAdminEdit()">Cancel Edit</button>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div><label>Admin Name</label><input id="newAdminName" placeholder="e.g. Ramesh" /></div>
+              <div><label>Admin Email</label><input id="newAdminEmail" type="email" placeholder="e.g. ramesh@owngo.in" /></div>
+              <div><label>Password</label><input id="newAdminPassword" type="password" placeholder="Min 6 chars (blank keeps existing)" /></div>
+              <div><button id="btnSaveAdmin" onclick="saveAdminAccount()" style="width:100%;">Save Admin</button></div>
+            </div>
+            <div id="adminSaveMsg" style="margin-top:10px; font-size:0.85rem; color:var(--brand-emerald);"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><span class="panel-title">Registered Admin Accounts</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Admin Name</th>
+                    <th>Email</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- INSPECT MODAL -->
+  <div id="detailModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong id="modalTitle">Ride Inspection</strong>
+        <button class="btn-sec btn-sm" onclick="closeModal()">Close</button>
+      </div>
+      <pre id="modalBody"></pre>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'owngo_admin_token_v2';
+    let refreshTimer = null;
+    let autoRefreshEnabled = true;
+    let dashData = null;
+    let monthlyChart = null;
+    let modeChart = null;
+    let driverChart = null;
+
+    let selectedPeriod = 'ALL'; // ALL | TODAY | MONTH | YEAR | DATE | RANGE
+    let selectedDriverId = 'ALL';
+    let revenueGranularity = 'month'; // day | month | year
+    let driverDropdownOpen = false;
+    let driverHighlightIdx = -1;
+    let editingDriverOriginalId = null;
+    let editingAdminOriginalEmail = null;
+
+    // Centralized client state store + cache (fast Redux-style store without React bundle bloat)
+    const adminState = {
+      activeTab: 'overview',
+      dashCache: new Map(),
+      ridesCache: new Map(),
+      collectionsCache: new Map(),
+      rides: { page: 1, limit: 25, total: 0, totalPages: 1, items: [], loading: false },
+      collections: { page: 1, limit: 20, total: 0, totalPages: 1, items: [], loading: false },
+      ridesDebounceTimer: null,
+      collectionsDebounceTimer: null,
+      ridesAbort: null,
+      collectionsAbort: null
+    };
+
+    const tabTitles = {
+      overview: 'Sales Overview',
+      drivers: 'Drivers & Cash Collect',
+      ledger: 'Payment Ledger',
+      accounts: 'Driver Accounts',
+      admins: 'Admin Team'
+    };
+
+    function getAdminToken() { return sessionStorage.getItem(STORAGE_KEY) || ''; }
+    function adminHeaders(extra = {}) { return { ...extra, Authorization: 'Bearer ' + getAdminToken() }; }
+    function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    function fmtInr(v) {
+      const num = Number(v || 0);
+      return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    }
+    function getTodayIstStr() {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    }
+    function toggleSidebar(force) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      const open = typeof force === 'boolean' ? force : !sb.classList.contains('open');
+      sb.classList.toggle('open', open);
+      bd.classList.toggle('open', open);
+    }
+
+    function switchTab(tab) {
+      adminState.activeTab = tab;
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+      Object.keys(tabTitles).forEach((t) => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
+      document.getElementById('pageTitle').textContent = tabTitles[tab] || 'Admin';
+      toggleSidebar(false);
+      if (tab === 'ledger' && getAdminToken()) loadRidesPage();
+      if (tab === 'drivers' && getAdminToken()) loadCollectionsPage();
+    }
+
+    function startAutoRefresh() {
+      if (refreshTimer) clearInterval(refreshTimer);
+      if (autoRefreshEnabled) {
+        refreshTimer = setInterval(() => {
+          if (!document.hidden && getAdminToken()) loadDashboard({ background: true });
+        }, 12000);
+      }
+    }
+
+    function toggleAutoRefresh() {
+      autoRefreshEnabled = !autoRefreshEnabled;
+      document.getElementById('btnAutoRefresh').textContent = autoRefreshEnabled ? 'Auto: ON' : 'Auto: OFF';
+      startAutoRefresh();
+    }
+
+    function syncPeriodControlsVisibility() {
+      document.querySelectorAll('.period-pill[data-period]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.period === selectedPeriod);
+      });
+      document.getElementById('wrapMonthFilter').classList.toggle('hidden', selectedPeriod !== 'MONTH');
+      document.getElementById('wrapYearFilter').classList.toggle('hidden', selectedPeriod !== 'YEAR');
+      document.getElementById('wrapDateFilter').classList.toggle('hidden', selectedPeriod !== 'DATE');
+      document.getElementById('wrapRangeFromFilter').classList.toggle('hidden', selectedPeriod !== 'RANGE');
+      document.getElementById('wrapRangeToFilter').classList.toggle('hidden', selectedPeriod !== 'RANGE');
+    }
+
+    function setGlobalPeriod(period) {
+      selectedPeriod = period;
+      const todayStr = getTodayIstStr();
+      if (period === 'MONTH') {
+        const mSel = document.getElementById('globalMonthFilter');
+        if (!mSel.value || mSel.value === 'ALL') {
+          const curM = todayStr.slice(0, 7);
+          if ([...mSel.options].some((o) => o.value === curM)) mSel.value = curM;
+          else if (mSel.options.length > 0) mSel.selectedIndex = 0;
+        }
+        revenueGranularity = 'day';
+      } else if (period === 'YEAR') {
+        const ySel = document.getElementById('globalYearFilter');
+        if (!ySel.value || ySel.value === 'ALL') {
+          const curY = todayStr.slice(0, 4);
+          if ([...ySel.options].some((o) => o.value === curY)) ySel.value = curY;
+          else if (ySel.options.length > 0) ySel.selectedIndex = 0;
+        }
+        revenueGranularity = 'month';
+      } else if (period === 'DATE') {
+        const dInp = document.getElementById('globalDateFilter');
+        if (!dInp.value) dInp.value = todayStr;
+        revenueGranularity = 'day';
+      } else if (period === 'TODAY' || period === 'RANGE') {
+        if (period === 'RANGE') {
+          const fromInp = document.getElementById('globalFromFilter');
+          const toInp = document.getElementById('globalToFilter');
+          if (!fromInp.value) fromInp.value = todayStr.slice(0, 8) + '01';
+          if (!toInp.value) toInp.value = todayStr;
+        }
+        revenueGranularity = 'day';
+      } else {
+        revenueGranularity = 'month';
+      }
+      syncPeriodControlsVisibility();
+      loadDashboard();
+    }
+
+    function onSubFilterChanged() {
+      loadDashboard();
+    }
+
+    function resetGlobalFilters() {
+      selectedPeriod = 'ALL';
+      selectedDriverId = 'ALL';
+      revenueGranularity = 'month';
+      document.getElementById('driverComboSearch').value = '';
+      syncPeriodControlsVisibility();
+      loadDashboard();
+    }
+
+    /* Searchable Driver Combobox Dropdown */
+    function getFilteredDriverOptions() {
+      const q = (document.getElementById('driverComboSearch')?.value || '').trim().toLowerCase();
+      const accs = dashData?.accounts || [];
+      return accs.filter((a) => {
+        if (!q) return true;
+        return `${a.driverName || ''} ${a.driverId || ''} ${a.phoneNumber || ''} ${a.vehicleNumber || ''}`.toLowerCase().includes(q);
+      });
+    }
+
+    function updateDriverComboLabel() {
+      const accs = dashData?.accounts || [];
+      const labelEl = document.getElementById('driverComboLabel');
+      const clearEl = document.getElementById('driverComboClear');
+      if (selectedDriverId === 'ALL') {
+        labelEl.textContent = `All Drivers (${accs.length})`;
+        clearEl.classList.add('hidden');
+      } else {
+        const match = accs.find((a) => a.driverId === selectedDriverId);
+        labelEl.textContent = match ? `${match.driverName} (${match.driverId})` : selectedDriverId;
+        clearEl.classList.remove('hidden');
+      }
+    }
+
+    function renderDriverDropdownOptions() {
+      const listEl = document.getElementById('driverComboList');
+      if (!listEl) return;
+      const allDrivers = dashData?.accounts || [];
+      const matches = getFilteredDriverOptions();
+      const q = (document.getElementById('driverComboSearch')?.value || '').trim();
+
+      let html = '';
+      if (!q || 'all drivers'.includes(q.toLowerCase())) {
+        const selCls = selectedDriverId === 'ALL' ? 'selected' : '';
+        html += `
+          <button type="button" class="combo-item ${selCls}" data-driver-id="ALL" onclick="selectDriverOption(this.dataset.driverId)">
+            <div>
+              <div><strong>All Drivers</strong></div>
+              <div class="combo-item-meta">Entire fleet (${allDrivers.length} registered drivers)</div>
+            </div>
+            <span class="mono">${selectedDriverId === 'ALL' ? '✓' : ''}</span>
+          </button>`;
+      }
+
+      html += matches.map((a) => {
+        const selCls = selectedDriverId === a.driverId ? 'selected' : '';
+        const metaParts = [a.driverId];
+        if (a.phoneNumber) metaParts.push(a.phoneNumber);
+        if (a.vehicleNumber && a.vehicleNumber !== '-') metaParts.push(a.vehicleNumber);
+        return `
+          <button type="button" class="combo-item ${selCls}" data-driver-id="${esc(a.driverId)}" onclick="selectDriverOption(this.dataset.driverId)">
+            <div>
+              <div><strong>${esc(a.driverName || a.driverId)}</strong></div>
+              <div class="combo-item-meta mono">${esc(metaParts.join(' • '))}</div>
+            </div>
+            <span class="mono">${selectedDriverId === a.driverId ? '✓' : ''}</span>
+          </button>`;
+      }).join('');
+
+      if (!html) {
+        html = '<div class="combo-empty">No matching driver found</div>';
+      }
+      listEl.innerHTML = html;
+      driverHighlightIdx = -1;
+    }
+
+    function toggleDriverDropdown(ev) {
+      if (ev) ev.stopPropagation();
+      setDriverDropdownOpen(!driverDropdownOpen);
+    }
+
+    function setDriverDropdownOpen(open) {
+      driverDropdownOpen = open;
+      const panel = document.getElementById('driverComboPanel');
+      const btn = document.getElementById('driverComboBtn');
+      if (!panel || !btn) return;
+      panel.classList.toggle('hidden', !open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        renderDriverDropdownOptions();
+        setTimeout(() => document.getElementById('driverComboSearch')?.focus(), 10);
+      }
+    }
+
+    function selectDriverOption(driverId) {
+      selectedDriverId = driverId || 'ALL';
+      setDriverDropdownOpen(false);
+      updateDriverComboLabel();
+      loadDashboard();
+    }
+
+    function clearDriverSelection(ev) {
+      if (ev) ev.stopPropagation();
+      document.getElementById('driverComboSearch').value = '';
+      selectDriverOption('ALL');
+    }
+
+    function handleDriverComboKey(ev) {
+      const items = [...document.querySelectorAll('#driverComboList .combo-item')];
+      if (ev.key === 'Escape') {
+        setDriverDropdownOpen(false);
+        return;
+      }
+      if (!items.length) return;
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        driverHighlightIdx = (driverHighlightIdx + 1) % items.length;
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        driverHighlightIdx = (driverHighlightIdx - 1 + items.length) % items.length;
+      } else if (ev.key === 'Enter') {
+        ev.preventDefault();
+        const target = items[driverHighlightIdx >= 0 ? driverHighlightIdx : 0];
+        if (target) selectDriverOption(target.dataset.driverId || 'ALL');
+        return;
+      } else {
+        return;
+      }
+      items.forEach((el, i) => el.classList.toggle('highlighted', i === driverHighlightIdx));
+      items[driverHighlightIdx]?.scrollIntoView({ block: 'nearest' });
+    }
+
+    document.addEventListener('click', (ev) => {
+      const combo = document.getElementById('driverCombo');
+      if (driverDropdownOpen && combo && !combo.contains(ev.target)) {
+        setDriverDropdownOpen(false);
+      }
+    });
+
+    function toggleForgotView(showForgot) {
+      document.getElementById('loginFormBox').classList.toggle('hidden', showForgot);
+      document.getElementById('forgotFormBox').classList.toggle('hidden', !showForgot);
+      document.getElementById('forgotMsg').textContent = '';
+      if (showForgot) {
+        const entered = document.getElementById('adminUserInput').value.trim();
+        if (entered) document.getElementById('forgotEmailInput').value = entered;
+      }
+    }
+
+    async function sendAdminOtp() {
+      const email = document.getElementById('forgotEmailInput').value.trim();
+      const msgEl = document.getElementById('forgotMsg');
+      const btn = document.getElementById('btnSendOtp');
+      msgEl.style.color = 'var(--text-tertiary)';
+      msgEl.textContent = 'Sending OTP...';
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/auth/admin/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        const data = await res.json();
+        msgEl.style.color = res.ok ? 'var(--brand-emerald)' : '#f87171';
+        msgEl.textContent = res.ok ? (data.message || 'OTP sent to email.') : (data.error || 'Failed to send OTP');
+        if (res.ok) {
+          document.getElementById('otpStepBox').classList.remove('hidden');
+          document.getElementById('forgotOtpInput').focus();
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function resetAdminPassword() {
+      const email = document.getElementById('forgotEmailInput').value.trim();
+      const otp = document.getElementById('forgotOtpInput').value.trim();
+      const p1 = document.getElementById('forgotNewPass').value.trim();
+      const p2 = document.getElementById('forgotConfirmPass').value.trim();
+      const msgEl = document.getElementById('forgotMsg');
+      if (p1 !== p2) {
+        msgEl.style.color = '#f87171';
+        msgEl.textContent = 'Passwords do not match';
+        return;
+      }
+      msgEl.style.color = 'var(--text-tertiary)';
+      msgEl.textContent = 'Verifying OTP...';
+      const res = await fetch('/api/auth/admin/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, otp, newPassword: p1 })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msgEl.style.color = '#f87171';
+        msgEl.textContent = data.error || 'Reset failed';
+        return;
+      }
+      document.getElementById('forgotOtpInput').value = '';
+      document.getElementById('forgotNewPass').value = '';
+      document.getElementById('forgotConfirmPass').value = '';
+      document.getElementById('otpStepBox').classList.add('hidden');
+      document.getElementById('adminUserInput').value = email;
+      document.getElementById('adminKeyInput').value = '';
+      toggleForgotView(false);
+      const errEl = document.getElementById('loginError');
+      errEl.style.color = 'var(--brand-emerald)';
+      errEl.textContent = data.message || 'Password updated! Sign in now.';
+    }
+
+    async function loginAdmin() {
+      const username = document.getElementById('adminUserInput').value.trim();
+      const password = document.getElementById('adminKeyInput').value.trim();
+      const errEl = document.getElementById('loginError');
+      errEl.style.color = '#f87171';
+      errEl.textContent = '';
+      const res = await fetch('/api/auth/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) { errEl.textContent = data.error || 'Invalid Username or Password'; return; }
+      sessionStorage.setItem(STORAGE_KEY, data.token || '');
+      showDashboard();
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem(STORAGE_KEY);
+      if (refreshTimer) clearInterval(refreshTimer);
+      document.getElementById('dashboardView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    }
+
+    function showDashboard() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('dashboardView').classList.remove('hidden');
+      syncPeriodControlsVisibility();
+      loadDashboard();
+      startAutoRefresh();
+    }
+
+    function describeActiveFilter(data) {
+      const accs = data.accounts || [];
+      let pLabel = 'All Time';
+      if (selectedPeriod === 'TODAY') pLabel = `Today (${data.salesSummary?.day?.label || getTodayIstStr()})`;
+      else if (selectedPeriod === 'MONTH') {
+        const mSel = document.getElementById('globalMonthFilter');
+        pLabel = mSel.options[mSel.selectedIndex]?.text || mSel.value;
+      } else if (selectedPeriod === 'YEAR') {
+        const ySel = document.getElementById('globalYearFilter');
+        pLabel = `Year ${ySel.value}`;
+      } else if (selectedPeriod === 'DATE') {
+        pLabel = document.getElementById('globalDateFilter').value || 'Selected Date';
+      } else if (selectedPeriod === 'RANGE') {
+        const f = document.getElementById('globalFromFilter').value || '...';
+        const t = document.getElementById('globalToFilter').value || '...';
+        pLabel = `${f} to ${t}`;
+      }
+
+      let dLabel = `All Drivers (${accs.length})`;
+      if (selectedDriverId !== 'ALL') {
+        const m = accs.find((a) => a.driverId === selectedDriverId);
+        dLabel = m ? `${m.driverName} (${m.driverId})` : selectedDriverId;
+      }
+      return { pLabel, dLabel };
+    }
+
+    function syncFilterDropdowns(data) {
+      const mSel = document.getElementById('globalMonthFilter');
+      const curM = mSel.value;
+      const months = data.availableMonths || [];
+      mSel.innerHTML = months.map((m) => `<option value="${esc(m.month)}">${esc(m.label)}</option>`).join('');
+      if (curM && [...mSel.options].some((o) => o.value === curM)) mSel.value = curM;
+
+      const ySel = document.getElementById('globalYearFilter');
+      const curY = ySel.value;
+      const years = data.availableYears || [];
+      ySel.innerHTML = years.map((y) => `<option value="${esc(y)}">${esc(y)}</option>`).join('');
+      if (curY && [...ySel.options].some((o) => o.value === curY)) ySel.value = curY;
+
+      updateDriverComboLabel();
+      if (driverDropdownOpen) renderDriverDropdownOptions();
+
+      const { pLabel, dLabel } = describeActiveFilter(data);
+      document.getElementById('filterSummaryBadge').textContent = `Showing: ${pLabel} • ${dLabel}`;
+      document.getElementById('monthlyChartSubtitle').textContent = `${pLabel} • ${dLabel}`;
+    }
+
+    function buildGlobalFilterParams() {
+      const params = new URLSearchParams();
+      params.set('period', selectedPeriod);
+      params.set('driverId', selectedDriverId || 'ALL');
+      if (selectedPeriod === 'MONTH') {
+        const mv = document.getElementById('globalMonthFilter').value || getTodayIstStr().slice(0, 7);
+        params.set('month', mv);
+      } else if (selectedPeriod === 'YEAR') {
+        const yv = document.getElementById('globalYearFilter').value || getTodayIstStr().slice(0, 4);
+        params.set('year', yv);
+      } else if (selectedPeriod === 'DATE') {
+        params.set('date', document.getElementById('globalDateFilter').value || getTodayIstStr());
+      } else if (selectedPeriod === 'RANGE') {
+        const fromV = document.getElementById('globalFromFilter').value;
+        const toV = document.getElementById('globalToFilter').value;
+        if (fromV) params.set('from', fromV);
+        if (toV) params.set('to', toV);
+      }
+      return params;
+    }
+
+    async function loadDashboard(opts = {}) {
+      const params = buildGlobalFilterParams();
+      params.set('lite', '1');
+      const cacheKey = params.toString();
+      if (!opts.background && adminState.dashCache.has(cacheKey)) {
+        applyDashboardPayload(adminState.dashCache.get(cacheKey));
+      }
+      if (!opts.background) {
+        adminState.rides.page = 1;
+        adminState.collections.page = 1;
+      }
+
+      const res = await fetch(`/api/admin/dashboard?${cacheKey}`, { headers: adminHeaders() });
+      if (res.status === 401) { logoutAdmin(); return; }
+      const fresh = await res.json();
+      adminState.dashCache.set(cacheKey, fresh);
+      applyDashboardPayload(fresh);
+
+      if (adminState.activeTab === 'ledger') loadRidesPage({ keepPage: Boolean(opts.background) });
+      else if (adminState.activeTab === 'drivers') loadCollectionsPage({ keepPage: Boolean(opts.background) });
+    }
+
+    function applyDashboardPayload(payload) {
+      dashData = payload;
+      syncFilterDropdowns(dashData);
+
+      document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString();
+      const drvTotal = (dashData.accounts || []).length;
+      document.getElementById('healthLine').textContent =
+        `${(dashData.paymentMode || 'razorpay').toUpperCase()} Live • ${drvTotal} ${drvTotal === 1 ? 'Driver' : 'Drivers'}`;
+      if (dashData.currentAdmin) {
+        const ca = dashData.currentAdmin;
+        document.getElementById('signedAdminBadge').textContent = `${ca.name || ca.email} (${ca.email})`;
+      }
+
+      const k = dashData.kpis || {};
+      const ss = dashData.salesSummary || {};
+      const dayS = ss.day || { revenueInr: k.todayEarningsInr || 0, tripCount: k.todayTrips || 0, upiInr: 0, cashInHandInr: 0, cashDepositedInr: 0, label: 'Today', isToday: true };
+      const monthS = ss.month || { revenueInr: 0, tripCount: 0, upiInr: 0, cashInHandInr: 0, cashDepositedInr: 0, label: 'This Month' };
+      const yearS = ss.year || { revenueInr: 0, tripCount: 0, upiInr: 0, cashInHandInr: 0, cashDepositedInr: 0, label: 'This Year' };
+
+      const cashInHand = k.totalCashInHandInr ?? 0;
+      const cashDeposited = k.totalCashDepositedInr ?? 0;
+      const collectedTotal = k.totalCollectedInr ?? (k.totalUpiPaidInr || 0);
+
+      const dayTitle = dayS.isToday ? 'Today Sales' : 'Selected Day Sales';
+      const dayCash = Number(((dayS.cashInHandInr || 0) + (dayS.cashDepositedInr || 0)).toFixed(2));
+      const monthCash = Number(((monthS.cashInHandInr || 0) + (monthS.cashDepositedInr || 0)).toFixed(2));
+      const yearCash = Number(((yearS.cashInHandInr || 0) + (yearS.cashDepositedInr || 0)).toFixed(2));
+
+      document.getElementById('kpis').innerHTML = `
+        <div class="kpi-card ${selectedPeriod === 'TODAY' || selectedPeriod === 'DATE' ? 'kpi-highlight' : ''}">
+          <div class="kpi-label"><span>${esc(dayTitle)}</span><span class="mono">${esc(dayS.label || '')}</span></div>
+          <div class="kpi-val mono" style="color:var(--brand-sky);">${fmtInr(dayS.revenueInr)}</div>
+          <div class="kpi-sub">${dayS.tripCount} payments • UPI ${fmtInr(dayS.upiInr)} • Cash ${fmtInr(dayCash)}</div>
+        </div>
+        <div class="kpi-card ${selectedPeriod === 'MONTH' ? 'kpi-highlight' : ''}">
+          <div class="kpi-label"><span>Monthly Sales</span><span class="mono">${esc(monthS.label || '')}</span></div>
+          <div class="kpi-val mono" style="color:var(--brand-emerald);">${fmtInr(monthS.revenueInr)}</div>
+          <div class="kpi-sub">${monthS.tripCount} payments • UPI ${fmtInr(monthS.upiInr)} • Cash ${fmtInr(monthCash)}</div>
+        </div>
+        <div class="kpi-card ${selectedPeriod === 'YEAR' ? 'kpi-highlight' : ''}">
+          <div class="kpi-label"><span>Yearly Sales</span><span class="mono">${esc(yearS.label || '')}</span></div>
+          <div class="kpi-val mono" style="color:var(--brand-emerald);">${fmtInr(yearS.revenueInr)}</div>
+          <div class="kpi-sub">${yearS.tripCount} payments • UPI ${fmtInr(yearS.upiInr)} • Cash ${fmtInr(yearCash)}</div>
+        </div>
+        <div class="kpi-card ${selectedPeriod === 'ALL' || selectedPeriod === 'RANGE' ? 'kpi-highlight' : ''}">
+          <div class="kpi-label"><span>Filtered Sales Total</span><span class="mono">${k.totalRides || 0} txns</span></div>
+          <div class="kpi-val mono">${fmtInr(k.totalEarningsInr)}</div>
+          <div class="kpi-sub">${selectedDriverId === 'ALL' ? 'All filtered drivers' : 'Driver: ' + esc(selectedDriverId)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">QR (UPI) Paid</div>
+          <div class="kpi-val mono" style="color:var(--brand-emerald);">${fmtInr(k.totalUpiPaidInr)}</div>
+          <div class="kpi-sub">Direct Razorpay UPI in filter</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Cash in Hand</div>
+          <div class="kpi-val mono" style="color:var(--brand-amber);">${fmtInr(cashInHand)}</div>
+          <div class="kpi-sub">Driver cash deposit due</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Cash Deposited</div>
+          <div class="kpi-val mono" style="color:var(--brand-sky);">${fmtInr(cashDeposited)}</div>
+          <div class="kpi-sub">Total Cash: ${fmtInr(Number((cashInHand + cashDeposited).toFixed(2)))}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Failed / Cancelled</div>
+          <div class="kpi-val mono" style="color:var(--brand-red);">${fmtInr((k.totalFailedInr || 0) + (k.totalCancelledInr || 0))}</div>
+          <div class="kpi-sub">Failed: ${k.failedCount || 0} • Cancelled: ${k.cancelledCount || 0}</div>
+        </div>
+      `;
+
+      renderOverviewSnapshot();
+      renderMonthlyTable();
+      renderDriversTable();
+      renderAccountsTable();
+      renderAdminsTable();
+      renderCharts(cashInHand, cashDeposited);
+    }
+
+    function getActiveBreakdownRows() {
+      if (!dashData) return { title: 'Revenue Breakdown', col: 'Period', rows: [] };
+      if (revenueGranularity === 'day') {
+        return { title: 'Daily Sales Breakdown (QR UPI vs Cash)', col: 'Date', rows: dashData.dailyBreakdown || [] };
+      }
+      if (revenueGranularity === 'year') {
+        return { title: 'Yearly Sales Breakdown (QR UPI vs Cash)', col: 'Year', rows: dashData.yearlyBreakdown || [] };
+      }
+      return { title: 'Monthly Revenue Breakdown (QR UPI vs Cash)', col: 'Month', rows: dashData.monthlyBreakdown || [] };
+    }
+
+    function renderRevenueChart() {
+      if (typeof Chart === 'undefined' || !dashData) return;
+      const darkTooltip = { backgroundColor: '#0f1726', titleColor: '#f8fafc', bodyColor: '#cbd5e1', borderColor: 'rgba(255,255,255,0.16)', borderWidth: 1 };
+      const { title, rows } = getActiveBreakdownRows();
+      document.getElementById('salesChartTitle').textContent = title;
+
+      const mLabels = rows.map((m) => m.label);
+      const mUpi = rows.map((m) => m.upiInr);
+      const mDep = rows.map((m) => m.cashDepositedInr);
+      const mHand = rows.map((m) => m.cashInHandInr);
+
+      const ctxM = document.getElementById('chartMonthlyRevenue');
+      if (!monthlyChart) {
+        monthlyChart = new Chart(ctxM, {
+          type: 'bar',
+          data: {
+            labels: mLabels,
+            datasets: [
+              { label: 'QR UPI (₹)', data: mUpi, backgroundColor: '#10b981', borderRadius: 6 },
+              { label: 'Cash Deposited (₹)', data: mDep, backgroundColor: '#38bdf8', borderRadius: 6 },
+              { label: 'Cash in Hand (₹)', data: mHand, backgroundColor: '#fbbf24', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: { x: { stacked: true, ticks: { color: '#94a3b8' }, grid: { display: false } }, y: { stacked: true, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } } },
+            plugins: { legend: { labels: { color: '#cbd5e1' } }, tooltip: darkTooltip }
+          }
+        });
+      } else {
+        monthlyChart.data.labels = mLabels;
+        monthlyChart.data.datasets[0].data = mUpi;
+        monthlyChart.data.datasets[1].data = mDep;
+        monthlyChart.data.datasets[2].data = mHand;
+        monthlyChart.update('none');
+      }
+    }
+
+    function renderCharts(cashInHand, cashDeposited) {
+      if (typeof Chart === 'undefined' || !dashData) return;
+      const k = dashData.kpis;
+      const darkTooltip = { backgroundColor: '#0f1726', titleColor: '#f8fafc', bodyColor: '#cbd5e1', borderColor: 'rgba(255,255,255,0.16)', borderWidth: 1 };
+      const failedOrCancelled = Number(((k.totalFailedInr || 0) + (k.totalCancelledInr || 0)).toFixed(2));
+
+      // 1. Daily / Monthly Revenue Chart (auto-synced with Global Filter)
+      renderRevenueChart();
+
+      // 2. Doughnut Mode Split
+      const modeValues = [k.totalUpiPaidInr || 0, cashInHand, cashDeposited, failedOrCancelled];
+      const ctx1 = document.getElementById('chartModeSplit');
+      if (!modeChart) {
+        modeChart = new Chart(ctx1, {
+          type: 'doughnut',
+          data: {
+            labels: ['QR UPI Paid (₹)', 'Cash in Hand (₹)', 'Cash Deposited (₹)', 'Failed / Cancelled (₹)'],
+            datasets: [{ data: modeValues, backgroundColor: ['#10b981', '#fbbf24', '#38bdf8', '#ef4444'], borderWidth: 0 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#cbd5e1' } }, tooltip: darkTooltip } }
+        });
+      } else {
+        modeChart.data.datasets[0].data = modeValues;
+        modeChart.update('none');
+      }
+
+      // 3. Per-Driver Stacked Bar Chart (QR + Cash Due + Cash Deposited clearly visible together)
+      const drivers = (dashData.drivers || []).slice(0, 8);
+      const dLabels = drivers.map((d) => d.driverName || d.driverId);
+      const qrVals = drivers.map((d) => d.totalUpiPaidInr || 0);
+      const handVals = drivers.map((d) => d.cashInHandInr || 0);
+      const depVals = drivers.map((d) => d.totalCashDepositedInr || 0);
+
+      const ctx2 = document.getElementById('chartDriverEarnings');
+      if (!driverChart) {
+        driverChart = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: dLabels,
+            datasets: [
+              { label: 'QR Paid (₹)', data: qrVals, backgroundColor: '#10b981', borderRadius: 4 },
+              { label: 'Cash Deposited (₹)', data: depVals, backgroundColor: '#38bdf8', borderRadius: 4 },
+              { label: 'Cash in Hand (₹)', data: handVals, backgroundColor: '#fbbf24', borderRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            layout: { padding: { left: 4, right: 12, top: 8, bottom: 2 } },
+            scales: {
+              x: { stacked: true, ticks: { color: '#cbd5e1', autoSkip: false }, grid: { display: false } },
+              y: { stacked: true, beginAtZero: true, ticks: { color: '#94a3b8', precision: 0, callback: (v) => '₹' + v }, grid: { color: 'rgba(255,255,255,0.06)' } }
+            },
+            plugins: {
+              legend: { position: 'bottom', labels: { color: '#cbd5e1', boxWidth: 12, padding: 12 } },
+              tooltip: darkTooltip
+            }
+          }
+        });
+      } else {
+        driverChart.data.labels = dLabels;
+        driverChart.data.datasets[0].data = qrVals;
+        driverChart.data.datasets[1].data = depVals;
+        driverChart.data.datasets[2].data = handVals;
+        driverChart.update('none');
+      }
+    }
+
+    function renderMonthlyTable() {
+      const { col, rows } = getActiveBreakdownRows();
+      document.getElementById('breakdownTableTitle').textContent =
+        revenueGranularity === 'day' ? 'Daily Sales Table' : (revenueGranularity === 'year' ? 'Yearly Sales Table' : 'Monthly Revenue Table');
+      document.getElementById('breakdownColLabel').textContent = col;
+      const list = [...rows].reverse();
+      document.getElementById('monthlyTableBody').innerHTML = list.length
+        ? list.map((m) => {
+          const totalCash = Number(((m.cashInHandInr || 0) + (m.cashDepositedInr || 0)).toFixed(2));
+          return `
+          <tr>
+            <td><strong>${esc(m.label)}</strong></td>
+            <td class="mono"><strong>${m.tripCount}</strong></td>
+            <td class="mono" style="color:var(--brand-emerald);"><strong>${fmtInr(m.upiInr)}</strong></td>
+            <td class="mono" style="color:var(--brand-amber);">${fmtInr(m.cashInHandInr)}</td>
+            <td class="mono" style="color:var(--brand-sky);">${fmtInr(m.cashDepositedInr)}</td>
+            <td class="mono" style="color:var(--text-secondary);"><strong>${fmtInr(totalCash)}</strong></td>
+            <td class="mono"><strong>${fmtInr(m.revenueInr)}</strong></td>
+          </tr>`;
+        }).join('')
+        : '<tr><td colspan="7" style="color:var(--text-tertiary);">No sales data matching this filter.</td></tr>';
+    }
+
+    function statusBadgeForDriver(d) {
+      if ((d.cashInHandInr || 0) > 0) return '<span class="badge b-amber">Cash Due</span>';
+      return '<span class="badge b-green">Settled</span>';
+    }
+
+    function collectBtnHtml(d) {
+      if ((d.cashInHandInr || 0) > 0) {
+        return `<button class="btn-sm" onclick="collectDriverCash('${esc(d.driverId)}', ${d.cashInHandInr})">Collect ₹${d.cashInHandInr}</button>`;
+      }
+      return '<span class="badge b-green">All Clear</span>';
+    }
+
+    async function collectDriverCash(driverId, amt) {
+      const collector = dashData?.currentAdmin
+        ? `${dashData.currentAdmin.name} (${dashData.currentAdmin.email})`
+        : 'Current Admin';
+      if (!confirm(`Confirm ₹${amt} cash deposit from ${driverId}?\n\nCollector Registered: ${collector}`)) return;
+      const res = await fetch(`/api/admin/drivers/${encodeURIComponent(driverId)}/collect-cash`, {
+        method: 'POST', headers: adminHeaders()
+      });
+      if (res.ok) loadDashboard();
+    }
+
+    function renderOverviewSnapshot() {
+      const list = dashData?.drivers || [];
+      document.getElementById('overviewDriversBody').innerHTML = list.length
+        ? list.slice(0, 10).map((d) => {
+          const periodTxns = Math.max(0, (d.totalRidesDetected || 0) - (d.unpaidCount || 0));
+          return `
+          <tr>
+            <td><strong>${esc(d.driverName)}</strong><br><span class="mono" style="font-size:0.74rem;color:var(--text-tertiary);">${esc(d.driverId)} • ${esc(d.vehicleNumber || '-')}</span></td>
+            <td class="mono"><strong>${periodTxns}</strong> <span style="font-size:0.74rem;color:var(--text-tertiary);">(Today: ${d.todayTripCount})</span></td>
+            <td class="mono" style="color:var(--brand-emerald);"><strong>${fmtInr(d.totalUpiPaidInr)}</strong></td>
+            <td class="mono" style="color:var(--brand-amber);"><strong>${fmtInr(d.cashInHandInr || 0)}</strong></td>
+            <td class="mono" style="color:var(--brand-sky);"><strong>${fmtInr(d.totalCashDepositedInr || 0)}</strong></td>
+            <td class="mono"><strong>${fmtInr(d.totalEarningsInr)}</strong></td>
+            <td>${collectBtnHtml(d)}</td>
+          </tr>`;
+        }).join('')
+        : '<tr><td colspan="7" style="color:var(--text-tertiary);">No drivers matching filter.</td></tr>';
+    }
+
+    function renderDriversTable() {
+      const q = (document.getElementById('driverSearch').value || '').toLowerCase();
+      const flt = document.getElementById('driverFilter').value;
+      const list = (dashData?.drivers || []).filter((d) => {
+        const matchQ = !q || `${d.driverId} ${d.driverName} ${d.vehicleNumber}`.toLowerCase().includes(q);
+        if (!matchQ) return false;
+        if (flt === 'CASH_DUE') return (d.cashInHandInr || 0) > 0;
+        if (flt === 'SETTLED') return (d.cashInHandInr || 0) <= 0;
+        return true;
+      });
+      document.getElementById('driversBody').innerHTML = list.length
+        ? list.map((d) => {
+          const periodTxns = Math.max(0, (d.totalRidesDetected || 0) - (d.unpaidCount || 0));
+          const totalCash = Number(((d.cashInHandInr || 0) + (d.totalCashDepositedInr || 0)).toFixed(2));
+          return `
+          <tr>
+            <td><strong>${esc(d.driverName)}</strong><br><span class="mono" style="font-size:0.74rem;color:var(--text-tertiary);">${esc(d.driverId)} • ${esc(d.vehicleNumber || '-')}</span></td>
+            <td class="mono"><strong>${periodTxns}</strong> <span style="font-size:0.74rem;color:var(--text-tertiary);">(Today: ${d.todayTripCount})</span></td>
+            <td class="mono" style="color:var(--brand-emerald);"><strong>${fmtInr(d.totalUpiPaidInr)}</strong></td>
+            <td class="mono" style="color:var(--brand-amber);"><strong>${fmtInr(d.cashInHandInr || 0)}</strong></td>
+            <td class="mono" style="color:var(--brand-sky);"><strong>${fmtInr(d.totalCashDepositedInr || 0)}</strong></td>
+            <td class="mono" style="color:var(--text-secondary);"><strong>${fmtInr(totalCash)}</strong></td>
+            <td class="mono"><strong>${fmtInr(d.totalEarningsInr)}</strong></td>
+            <td>${(d.failedCount || 0) + (d.cancelledCount || 0) > 0 ? `<span class="badge b-red">₹${Number(((d.failedInr || 0) + (d.cancelledInr || 0)).toFixed(2))} (${(d.failedCount || 0) + (d.cancelledCount || 0)})</span>` : '<span class="badge b-green">0</span>'}</td>
+            <td>${collectBtnHtml(d)}</td>
+          </tr>`;
+        }).join('')
+        : '<tr><td colspan="9" style="color:var(--text-tertiary);">No matching drivers.</td></tr>';
+    }
+
+    function renderPagerHtml({ total, page, limit, totalPages }, onPageFn, onLimitFn) {
+      if (!total) return '<span>0 records</span>';
+      const start = (page - 1) * limit + 1;
+      const end = Math.min(total, page * limit);
+      return `
+        <span>Showing <strong class="mono">${start}–${end}</strong> of <strong class="mono">${total}</strong></span>
+        <div class="pager-controls">
+          <select onchange="${onLimitFn}(Number(this.value))">
+            ${[20, 25, 50, 100].map((sz) => `<option value="${sz}" ${sz === limit ? 'selected' : ''}>${sz} / page</option>`).join('')}
+          </select>
+          <button class="btn-sec btn-sm" ${page <= 1 ? 'disabled' : ''} onclick="${onPageFn}(${page - 1})">Prev</button>
+          <span class="mono">Page ${page} / ${totalPages}</span>
+          <button class="btn-sec btn-sm" ${page >= totalPages ? 'disabled' : ''} onclick="${onPageFn}(${page + 1})">Next</button>
+        </div>`;
+    }
+
+    function debouncedCollectionsSearch() {
+      clearTimeout(adminState.collectionsDebounceTimer);
+      adminState.collections.page = 1;
+      adminState.collectionsDebounceTimer = setTimeout(() => loadCollectionsPage(), 280);
+    }
+
+    function setCollectionsPage(p) {
+      adminState.collections.page = Math.max(1, p);
+      loadCollectionsPage({ keepPage: true });
+    }
+
+    function setCollectionsLimit(lim) {
+      adminState.collections.limit = lim;
+      adminState.collections.page = 1;
+      loadCollectionsPage({ keepPage: true });
+    }
+
+    async function loadCollectionsPage(opts = {}) {
+      const params = buildGlobalFilterParams();
+      params.set('q', (document.getElementById('collectionSearch')?.value || '').trim());
+      params.set('page', String(opts.keepPage ? adminState.collections.page : 1));
+      params.set('limit', String(adminState.collections.limit));
+      const key = params.toString();
+
+      if (adminState.collectionsCache.has(key)) {
+        renderCollectionsPayload(adminState.collectionsCache.get(key));
+      }
+      if (adminState.collectionsAbort) adminState.collectionsAbort.abort();
+      adminState.collectionsAbort = new AbortController();
+      try {
+        const res = await fetch(`/api/admin/collections?${key}`, { headers: adminHeaders(), signal: adminState.collectionsAbort.signal });
+        if (res.status === 401) { logoutAdmin(); return; }
+        const data = await res.json();
+        adminState.collectionsCache.set(key, data);
+        renderCollectionsPayload(data);
+      } catch (e) {
+        if (e.name !== 'AbortError') console.error(e);
+      }
+    }
+
+    function renderCollectionsPayload(data) {
+      adminState.collections.page = data.page || 1;
+      adminState.collections.limit = data.limit || 20;
+      adminState.collections.total = data.total || 0;
+      adminState.collections.totalPages = data.totalPages || 1;
+      adminState.collections.items = data.items || [];
+      renderCollectionsTable();
+    }
+
+    function renderCollectionsTable() {
+      const list = adminState.collections.items || [];
+      const body = document.getElementById('collectionsBody');
+      if (!body) return;
+      body.innerHTML = list.length
+        ? list.map((c) => `
+          <tr>
+            <td class="mono"><strong>${esc(c.collectedDate || '')}</strong></td>
+            <td class="mono" style="font-size:0.78rem; color:var(--text-tertiary);">${new Date(c.collectedAt).toLocaleTimeString()}</td>
+            <td><strong>${esc(c.driverName || c.driverId)}</strong><br><span class="mono" style="font-size:0.73rem;color:var(--text-tertiary);">${esc(c.driverId)}</span></td>
+            <td class="mono">${c.ridesCount}</td>
+            <td class="mono" style="color:var(--brand-sky);"><strong>${fmtInr(c.amountInr)}</strong></td>
+            <td><span class="badge b-green">${esc(c.collectedByName || 'Admin')}</span><br><span class="mono" style="font-size:0.72rem;color:var(--text-tertiary);">${esc(c.collectedByEmail || '')}</span></td>
+          </tr>`).join('')
+        : '<tr><td colspan="6" style="color:var(--text-tertiary);">No cash collections recorded in this filter.</td></tr>';
+      const pager = document.getElementById('collectionsPager');
+      if (pager) pager.innerHTML = renderPagerHtml(adminState.collections, 'setCollectionsPage', 'setCollectionsLimit');
+    }
+
+    function renderAdminsTable() {
+      const admins = dashData?.adminAccounts || [];
+      const currentEmail = (dashData?.currentAdmin?.email || '').toLowerCase();
+      const body = document.getElementById('adminsBody');
+      if (!body) return;
+      body.innerHTML = admins.length
+        ? admins.map((a) => {
+            const isSelf = a.email.toLowerCase() === currentEmail;
+            const removeBtn = isSelf
+              ? '<span class="badge b-sky">Current Session</span>'
+              : `<button class="btn-sec btn-sm" style="color:#f87171;" onclick="deleteAdminAccount(this.dataset.email)" data-email="${esc(a.email)}">Remove</button>`;
+            return `
+          <tr>
+            <td><strong>${esc(a.name)}</strong></td>
+            <td class="mono">${esc(a.email)}</td>
+            <td class="mono" style="font-size:0.78rem;">${a.createdAt ? new Date(a.createdAt).toLocaleDateString() : '-'}</td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn-sec btn-sm" data-email="${esc(a.email)}" data-name="${esc(a.name)}" onclick="prefillAdminEdit(this.dataset.email, this.dataset.name)">Edit / Reset Password</button>
+                ${removeBtn}
+              </div>
+            </td>
+          </tr>`;
+          }).join('')
+        : '<tr><td colspan="4" style="color:var(--text-tertiary);">No admin accounts found.</td></tr>';
+    }
+
+    function prefillAdminEdit(email, name) {
+      editingAdminOriginalEmail = String(email || '').trim().toLowerCase();
+      document.getElementById('newAdminEmail').value = email || '';
+      document.getElementById('newAdminName').value = name || '';
+      document.getElementById('newAdminPassword').value = '';
+      document.getElementById('newAdminPassword').placeholder = 'Leave blank to keep existing';
+      const badge = document.getElementById('adminEditBadge');
+      badge.textContent = `Editing: ${editingAdminOriginalEmail}`;
+      badge.classList.remove('hidden');
+      document.getElementById('btnCancelAdminEdit').classList.remove('hidden');
+      document.getElementById('btnSaveAdmin').textContent = 'Update Admin';
+      document.getElementById('adminSaveMsg').textContent = '';
+      document.getElementById('adminFormPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      document.getElementById('newAdminName').focus();
+    }
+
+    function cancelAdminEdit(keepMsg = false) {
+      editingAdminOriginalEmail = null;
+      document.getElementById('newAdminEmail').value = '';
+      document.getElementById('newAdminName').value = '';
+      document.getElementById('newAdminPassword').value = '';
+      document.getElementById('newAdminPassword').placeholder = 'Min 6 chars (blank keeps existing)';
+      document.getElementById('adminEditBadge').classList.add('hidden');
+      document.getElementById('btnCancelAdminEdit').classList.add('hidden');
+      document.getElementById('btnSaveAdmin').textContent = 'Save Admin';
+      if (!keepMsg) document.getElementById('adminSaveMsg').textContent = '';
+    }
+
+    async function saveAdminAccount() {
+      const msg = document.getElementById('adminSaveMsg');
+      msg.style.color = 'var(--text-secondary)';
+      msg.textContent = 'Saving...';
+      const payload = {
+        name: document.getElementById('newAdminName').value.trim(),
+        email: document.getElementById('newAdminEmail').value.trim(),
+        password: document.getElementById('newAdminPassword').value.trim()
+      };
+      if (editingAdminOriginalEmail) {
+        payload.originalEmail = editingAdminOriginalEmail;
+        payload.editMode = true;
+      }
+      const res = await fetch('/api/admin/admins', {
+        method: editingAdminOriginalEmail ? 'PUT' : 'POST',
+        headers: adminHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      msg.style.color = res.ok ? 'var(--brand-emerald)' : 'var(--brand-red)';
+      if (res.ok) {
+        if (data.token) sessionStorage.setItem(STORAGE_KEY, data.token);
+        const verb = (editingAdminOriginalEmail || data.updated) ? 'Updated' : 'Saved';
+        cancelAdminEdit(true);
+        msg.textContent = `${verb} admin ${data.admin.name} (${data.admin.email})`;
+        loadDashboard();
+      } else {
+        msg.textContent = data.error || 'Failed';
+      }
+    }
+
+    async function deleteAdminAccount(email) {
+      if (!confirm(`Remove admin ${email}? Their active sessions will stop working immediately.`)) return;
+      const res = await fetch(`/api/admin/admins/${encodeURIComponent(email)}`, {
+        method: 'DELETE', headers: adminHeaders()
+      });
+      if (res.ok) loadDashboard();
+      else {
+        const d = await res.json().catch(() => ({}));
+        alert(d.error || 'Could not remove admin');
+      }
+    }
+
+    async function exportCollectionsCsv() {
+      const params = buildGlobalFilterParams();
+      params.set('q', (document.getElementById('collectionSearch')?.value || '').trim());
+      params.set('page', '1');
+      params.set('limit', '100');
+      const res = await fetch(`/api/admin/collections?${params.toString()}`, { headers: adminHeaders() });
+      const data = await res.json();
+      const rows = [['Date', 'Time', 'Driver ID', 'Driver Name', 'Trips', 'Amount INR', 'Collected By Name', 'Collected By Email']];
+      (data.items || []).forEach((c) => rows.push([c.collectedDate, c.collectedAt, c.driverId, c.driverName, c.ridesCount, c.amountInr, c.collectedByName, c.collectedByEmail]));
+      downloadCsv('owngo_wallet_cash_collections.csv', rows);
+    }
+
+    function debouncedRidesSearch() {
+      clearTimeout(adminState.ridesDebounceTimer);
+      adminState.rides.page = 1;
+      adminState.ridesDebounceTimer = setTimeout(() => loadRidesPage(), 280);
+    }
+
+    function onRideStatusFilterChange() {
+      adminState.rides.page = 1;
+      loadRidesPage();
+    }
+
+    function setRidesPage(p) {
+      adminState.rides.page = Math.max(1, p);
+      loadRidesPage({ keepPage: true });
+    }
+
+    function setRidesLimit(lim) {
+      adminState.rides.limit = lim;
+      adminState.rides.page = 1;
+      loadRidesPage({ keepPage: true });
+    }
+
+    async function loadRidesPage(opts = {}) {
+      const params = buildGlobalFilterParams();
+      params.set('q', (document.getElementById('rideSearch')?.value || '').trim());
+      params.set('status', document.getElementById('rideStatusFilter')?.value || 'ALL');
+      params.set('page', String(opts.keepPage ? adminState.rides.page : 1));
+      params.set('limit', String(adminState.rides.limit));
+      const key = params.toString();
+
+      if (adminState.ridesCache.has(key)) {
+        renderRidesPayload(adminState.ridesCache.get(key));
+      }
+      if (adminState.ridesAbort) adminState.ridesAbort.abort();
+      adminState.ridesAbort = new AbortController();
+      try {
+        const res = await fetch(`/api/admin/rides?${key}`, { headers: adminHeaders(), signal: adminState.ridesAbort.signal });
+        if (res.status === 401) { logoutAdmin(); return; }
+        const data = await res.json();
+        adminState.ridesCache.set(key, data);
+        renderRidesPayload(data);
+      } catch (e) {
+        if (e.name !== 'AbortError') console.error(e);
+      }
+    }
+
+    function renderRidesPayload(data) {
+      adminState.rides.page = data.page || 1;
+      adminState.rides.limit = data.limit || 25;
+      adminState.rides.total = data.total || 0;
+      adminState.rides.totalPages = data.totalPages || 1;
+      adminState.rides.items = data.items || [];
+      renderRidesTable();
+    }
+
+    function renderRidesTable() {
+      const driverNameMap = new Map((dashData?.accounts || []).map((a) => [a.driverId, a.driverName]));
+      const list = adminState.rides.items || [];
+      document.getElementById('ridesBody').innerHTML = list.length
+        ? list.map((r) => {
+          const dName = r.driverName || driverNameMap.get(r.driverId);
+          const payMode = r.status === 'PAID' ? 'UPI' : (r.status === 'CASH_DEPOSITED' ? 'DEPOSITED' : (r.status === 'CASH_COLLECTED_LOGGED' ? 'CASH IN HAND' : (r.status === 'FAILED' ? 'FAILED' : (r.status === 'CANCELLED' ? 'CANCELLED' : 'PROCESSING'))));
+          const modeCls = (payMode === 'UPI' || payMode === 'DEPOSITED') ? 'b-green' : (payMode === 'CASH IN HAND' ? 'b-sky' : ((payMode === 'FAILED' || payMode === 'CANCELLED') ? 'b-red' : 'b-amber'));
+          const actionHtml = r.status === 'PENDING_PAYMENT'
+            ? `<button class="btn-sm" onclick="adminSetRide('${esc(r.rideEventId)}','PAID')">Mark UPI</button>
+                 <button class="btn-sec btn-sm" onclick="adminSetRide('${esc(r.rideEventId)}','FAILED')">Fail</button>`
+            : `<button class="btn-sec btn-sm" onclick="inspectRide('${esc(r.rideEventId)}')">Inspect</button>`;
+          return `
+              <tr>
+                <td class="mono" style="font-size:0.78rem;">${new Date(r.createdAt).toLocaleString()}</td>
+                <td class="mono" style="font-size:0.78rem;">${esc(r.rideEventId)}</td>
+                <td>${dName && dName !== r.driverId ? `<strong>${esc(dName)}</strong><br><span class="mono" style="font-size:0.73rem;color:var(--text-tertiary);">${esc(r.driverId)}</span>` : esc(r.driverId)}</td>
+                <td class="mono"><strong>₹${r.amountInr}</strong></td>
+                <td><span class="badge ${modeCls}">${payMode}</span></td>
+                <td class="mono" style="font-size:0.76rem;color:var(--text-tertiary);">${esc(r.razorpayPaymentId || ((r.status === 'CASH_COLLECTED_LOGGED' || r.status === 'CASH_DEPOSITED') ? 'CASH' : (r.provider || '-')))}</td>
+                <td><span class="badge ${modeCls}">${esc(r.status)}</span></td>
+                <td><div style="display:flex;gap:6px;">${actionHtml}</div></td>
+              </tr>`;
+        }).join('')
+        : '<tr><td colspan="8" style="color:var(--text-tertiary);">No matching payments found.</td></tr>';
+      const pager = document.getElementById('ridesPager');
+      if (pager) pager.innerHTML = renderPagerHtml(adminState.rides, 'setRidesPage', 'setRidesLimit');
+    }
+
+    function renderAccountsTable() {
+      const accounts = dashData?.accounts || [];
+      document.getElementById('accountsBody').innerHTML = accounts.length
+        ? accounts.map((a) => `
+          <tr>
+            <td class="mono"><strong>${esc(a.driverId)}</strong></td>
+            <td>${esc(a.driverName)}</td>
+            <td class="mono">${esc(a.phoneNumber || '-')}</td>
+            <td>${esc(a.vehicleNumber)}</td>
+            <td class="mono" style="font-size:0.78rem;">${a.createdAt ? new Date(a.createdAt).toLocaleDateString() : '-'}</td>
+            <td><button class="btn-sec btn-sm" data-id="${esc(a.driverId)}" onclick="prefillReset(this.dataset.id)">Edit / Reset Password</button></td>
+          </tr>`).join('')
+        : '<tr><td colspan="6" style="color:var(--text-tertiary);">No driver accounts yet.</td></tr>';
+    }
+
+    function prefillReset(id) {
+      const acc = (dashData?.accounts || []).find((a) => a.driverId === id);
+      editingDriverOriginalId = id;
+      document.getElementById('newDriverId').value = acc ? acc.driverId : id;
+      document.getElementById('newDriverName').value = acc ? acc.driverName : '';
+      document.getElementById('newDriverPhone').value = acc ? (acc.phoneNumber || '') : '';
+      document.getElementById('newVehicleNo').value = acc ? acc.vehicleNumber : '';
+      document.getElementById('newDriverPin').value = '';
+      document.getElementById('newDriverPin').placeholder = 'Leave blank to keep existing';
+      const badge = document.getElementById('driverEditBadge');
+      badge.textContent = `Editing: ${id}`;
+      badge.classList.remove('hidden');
+      document.getElementById('btnCancelDriverEdit').classList.remove('hidden');
+      document.getElementById('btnSaveDriver').textContent = 'Update Driver';
+      document.getElementById('driverSaveMsg').textContent = '';
+      document.getElementById('driverFormPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      document.getElementById('newDriverName').focus();
+    }
+
+    function cancelDriverEdit(keepMsg = false) {
+      editingDriverOriginalId = null;
+      document.getElementById('newDriverId').value = '';
+      document.getElementById('newDriverName').value = '';
+      document.getElementById('newDriverPhone').value = '';
+      document.getElementById('newVehicleNo').value = '';
+      document.getElementById('newDriverPin').value = '';
+      document.getElementById('newDriverPin').placeholder = 'Required for new driver';
+      document.getElementById('driverEditBadge').classList.add('hidden');
+      document.getElementById('btnCancelDriverEdit').classList.add('hidden');
+      document.getElementById('btnSaveDriver').textContent = 'Save Driver Account';
+      if (!keepMsg) document.getElementById('driverSaveMsg').textContent = '';
+    }
+
+    async function saveDriverAccount() {
+      const msg = document.getElementById('driverSaveMsg');
+      msg.style.color = 'var(--text-secondary)';
+      msg.textContent = 'Saving...';
+      const payload = {
+        driverId: document.getElementById('newDriverId').value.trim(),
+        driverName: document.getElementById('newDriverName').value.trim(),
+        phoneNumber: document.getElementById('newDriverPhone').value.trim(),
+        vehicleNumber: document.getElementById('newVehicleNo').value.trim(),
+        pin: document.getElementById('newDriverPin').value.trim()
+      };
+      if (editingDriverOriginalId) {
+        payload.originalDriverId = editingDriverOriginalId;
+      }
+      const res = await fetch('/api/admin/drivers', {
+        method: editingDriverOriginalId ? 'PUT' : 'POST',
+        headers: adminHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      msg.style.color = res.ok ? 'var(--brand-emerald)' : 'var(--brand-red)';
+      if (res.ok) {
+        const verb = (editingDriverOriginalId || data.updated) ? 'Updated' : 'Saved';
+        cancelDriverEdit(true);
+        msg.textContent = `${verb} ${data.driver.driverId} (${data.driver.driverName})`;
+        loadDashboard();
+      } else {
+        msg.textContent = data.error || 'Failed';
+      }
+    }
+
+    async function adminSetRide(rideEventId, status) {
+      await fetch(`/api/admin/rides/${encodeURIComponent(rideEventId)}/status`, {
+        method: 'POST', headers: adminHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ status })
+      });
+      loadDashboard();
+    }
+
+    async function inspectRide(rideEventId) {
+      let ride = (adminState.rides.items || []).find((r) => r.rideEventId === rideEventId);
+      document.getElementById('modalTitle').textContent = `Payment ${rideEventId}`;
+      if (ride) {
+        document.getElementById('modalBody').textContent = JSON.stringify(ride, null, 2);
+        document.getElementById('detailModal').classList.remove('hidden');
+      }
+      const res = await fetch(`/api/admin/rides/${encodeURIComponent(rideEventId)}`, { headers: adminHeaders() });
+      if (res.ok) {
+        const d = await res.json();
+        if (d.ride) ride = d.ride;
+      }
+      if (!ride) return;
+      document.getElementById('modalBody').textContent = JSON.stringify({
+        paymentId: ride.rideEventId,
+        driverId: ride.driverId,
+        amountInr: ride.amountInr,
+        status: ride.status,
+        provider: ride.provider || '-',
+        razorpayPaymentId: ride.razorpayPaymentId || null,
+        rawSnippet: ride.rawSnippet || null,
+        createdAt: ride.createdAt,
+        paidAt: ride.paidAt || null,
+        cashLoggedAt: ride.cashLoggedAt || null,
+        cashDepositedAt: ride.cashDepositedAt || null,
+        cashCollectedByName: ride.cashCollectedByName || null,
+        cashCollectedByEmail: ride.cashCollectedByEmail || null
+      }, null, 2);
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('detailModal').classList.add('hidden'); }
+
+    function downloadCsv(filename, rows) {
+      const csv = rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = filename; a.click();
+    }
+
+    function exportDriversCsv() {
+      const rows = [['Driver ID', 'Name', 'Vehicle', 'Today Payments', 'QR UPI', 'Cash in Hand', 'Cash Deposited', 'Collected Payment', 'Total Earnings']];
+      (dashData?.drivers || []).forEach((d) => rows.push([d.driverId, d.driverName, d.vehicleNumber, d.todayTripCount, d.totalUpiPaidInr, d.cashInHandInr, d.totalCashDepositedInr, d.totalCollectedInr, d.totalEarningsInr]));
+      downloadCsv('owngo_wallet_drivers.csv', rows);
+    }
+
+    async function exportRidesCsv() {
+      const params = buildGlobalFilterParams();
+      params.set('q', (document.getElementById('rideSearch')?.value || '').trim());
+      params.set('status', document.getElementById('rideStatusFilter')?.value || 'ALL');
+      params.set('page', '1');
+      params.set('limit', '100');
+      const res = await fetch(`/api/admin/rides?${params.toString()}`, { headers: adminHeaders() });
+      const data = await res.json();
+      const rows = [['Time', 'Payment ID', 'Driver ID', 'Driver Name', 'Amount INR', 'Status', 'Provider', 'Razorpay Payment ID']];
+      (data.items || []).forEach((r) => rows.push([r.createdAt, r.rideEventId, r.driverId, r.driverName || r.driverId, r.amountInr, r.status, r.provider || '', r.razorpayPaymentId || '']));
+      downloadCsv('owngo_wallet_payments.csv', rows);
+    }
+
+    if (getAdminToken()) showDashboard();
+  </script>
+</body>
+
+</html>

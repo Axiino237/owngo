@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.WoneGoPayment" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#10B981</item>
+        <item name="colorOnPrimary">#031D14</item>
+        <item name="colorSecondary">#FBBF24</item>
+        <item name="android:windowBackground">#080C14</item>
+        <item name="android:statusBarColor">#080C14</item>
+        <item name="android:navigationBarColor">#0B111D</item>
+    </style>
+</resources>

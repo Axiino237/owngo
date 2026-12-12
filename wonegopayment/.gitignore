@@ -1,0 +1,10 @@
+.env
+backend/.env
+android-app/.env
+node_modules/
+backend/node_modules/
+backend/data/
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+*.log

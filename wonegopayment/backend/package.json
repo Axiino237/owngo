@@ -1,0 +1,18 @@
+{
+  "name": "wonegopayment-backend",
+  "version": "1.0.0",
+  "description": "OWNGO Fleet Auto-Fare Detection, Razorpay Dynamic UPI QR & Anti-Cheat Reconciliation Server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/test_backend.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.4",
+    "pg": "^8.23.1",
+    "razorpay": "^2.9.8"
+  }
+}

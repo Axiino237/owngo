@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Owngo Wallet — Driver Payment &amp; Dynamic UPI QR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <style>
+    :root {
+      --bg-app: #080c14;
+      --bg-surface: #0f1726;
+      --bg-surface-elevated: #162035;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-tertiary: #94a3b8;
+      --brand-emerald: #10b981;
+      --brand-emerald-hover: #34d399;
+      --brand-emerald-subtle: rgba(16, 185, 129, 0.12);
+      --brand-emerald-border: rgba(16, 185, 129, 0.30);
+      --brand-amber: #fbbf24;
+      --font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.65;
+      overflow-x: clip;
+    }
+
+    h1,
+    h2,
+    h3,
+    .font-head {
+      font-family: var(--font-heading);
+      letter-spacing: -0.02em;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(640px circle at 12% 10%, rgba(16, 185, 129, 0.11), transparent 60%),
+        radial-gradient(520px circle at 88% 20%, rgba(251, 191, 36, 0.06), transparent 60%);
+    }
+
+    header,
+    main,
+    footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(8, 12, 20, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      font-family: var(--font-heading);
+    }
+
+    .brand img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--brand-emerald-border);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 0.92rem;
+      color: var(--text-tertiary);
+      font-weight: 500;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      font-family: var(--font-body);
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.16s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--brand-emerald);
+      color: #032217;
+      box-shadow: 0 10px 26px rgba(16, 185, 129, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--brand-emerald-hover);
+    }
+
+    .btn-outline {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-outline:hover {
+      background: var(--bg-surface-elevated);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 56px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      background: var(--brand-emerald-subtle);
+      color: var(--brand-emerald);
+      border: 1px solid var(--brand-emerald-border);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      margin-bottom: 18px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--brand-emerald);
+      animation: pulseRing 2s infinite;
+    }
+
+    @keyframes pulseRing {
+      0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      }
+
+      70% {
+        box-shadow: 0 0 0 9px rgba(16, 185, 129, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+      }
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4.4vw, 3.25rem);
+      line-height: 1.1;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+
+    .hero-copy {
+      color: var(--text-secondary);
+      font-size: 1.04rem;
+      margin-bottom: 26px;
+      max-width: 560px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .trust-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.84rem;
+      color: var(--text-tertiary);
+    }
+
+    .trust-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* Interactive Phone Simulator */
+    .sim-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .sim-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .sim-tab {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-tertiary);
+      padding: 8px 6px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.18s ease;
+    }
+
+    .sim-tab.active {
+      background: var(--brand-emerald-subtle);
+      color: var(--brand-emerald);
+      border-color: var(--brand-emerald-border);
+    }
+
+    .wallet-screen {
+      background: linear-gradient(145deg, #065f46, #042f24);
+      border: 1px solid var(--brand-emerald-border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .ws-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      color: #a7f3d0;
+      font-weight: 600;
+    }
+
+    .ws-bal {
+      font-size: 2.2rem;
+      font-weight: 700;
+      margin: 6px 0 4px;
+      color: #fff;
+    }
+
+    .ws-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .ws-stat {
+      background: rgba(0, 0, 0, 0.28);
+      padding: 9px 10px;
+      border-radius: 10px;
+    }
+
+    .ws-stat span {
+      display: block;
+      font-size: 0.68rem;
+      color: #a7f3d0;
+    }
+
+    .ws-stat strong {
+      font-size: 0.98rem;
+      color: #fff;
+    }
+
+    .sim-stage {
+      margin-top: 12px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
+      min-height: 104px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .sim-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: var(--brand-emerald-subtle);
+      color: var(--brand-emerald);
+      margin-bottom: 6px;
+    }
+
+    .qr-mini {
+      width: 64px;
+      height: 64px;
+      border-radius: 10px;
+      background: #fff;
+      padding: 6px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      color: #0f172a;
+    }
+
+    /* Sections */
+    section {
+      padding: 64px 0;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .sec-head {
+      max-width: 680px;
+      margin-bottom: 32px;
+    }
+
+    .sec-kicker {
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--brand-emerald);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .sec-title {
+      font-size: clamp(1.5rem, 2.8vw, 2.15rem);
+      line-height: 1.18;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .sec-sub {
+      color: var(--text-tertiary);
+      font-size: 0.98rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 24px;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--brand-emerald-border);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: var(--brand-emerald-subtle);
+      border: 1px solid var(--brand-emerald-border);
+      color: var(--brand-emerald);
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+    }
+
+    .card h3 {
+      font-size: 1.06rem;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .card p {
+      font-size: 0.91rem;
+      color: var(--text-tertiary);
+    }
+
+    .apps-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .app-chip {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      padding: 8px 16px;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .download-box {
+      background: linear-gradient(135deg, var(--bg-surface), #09221c);
+      border: 1px solid var(--brand-emerald-border);
+      border-radius: 20px;
+      padding: 32px;
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .install-steps {
+      margin-top: 14px;
+      display: grid;
+      gap: 6px;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+
+    footer {
+      padding: 28px 0;
+      border-top: 1px solid var(--border-subtle);
+      color: var(--text-tertiary);
+      font-size: 0.85rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    @media (max-width: 860px) {
+
+      .hero-grid,
+      .download-box {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-grid>* {
+        min-width: 0;
+      }
+
+      .nav-links .hide-sm {
+        display: none;
+      }
+
+      .hero {
+        padding: 34px 0 40px;
+      }
+
+      section {
+        padding: 44px 0;
+      }
+
+      .download-box {
+        padding: 22px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 0 14px;
+      }
+
+      .nav-inner {
+        padding: 11px 0;
+      }
+
+      .brand {
+        font-size: 1.02rem;
+      }
+
+      .brand img {
+        width: 32px;
+        height: 32px;
+      }
+
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-actions {
+        flex-direction: column;
+      }
+
+      .hero-actions .btn {
+        width: 100%;
+      }
+
+      .pill {
+        font-size: 0.7rem;
+        padding: 5px 11px;
+      }
+
+      .sim-card,
+      .wallet-screen {
+        padding: 14px;
+      }
+
+      .trust-strip {
+        gap: 10px 16px;
+        font-size: 0.8rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .ws-stats {
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 6px;
+      }
+
+      .ws-stat {
+        padding: 8px 6px;
+      }
+
+      .ws-stat strong {
+        font-size: 0.88rem;
+      }
+
+      .ws-bal {
+        font-size: 1.8rem;
+      }
+
+      .sim-stage {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pulse-dot {
+        animation: none;
+      }
+
+      .card,
+      .btn {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+
+<body class="dark-theme">
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <header>
+    <div class="container nav-inner">
+      <a href="/" class="brand">
+        <img src="/assets/owngo-wallet-logo.jpg" alt="Owngo Wallet Logo" />
+        <span>Owngo Wallet</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#features" class="hide-sm">Features</a>
+        <a href="#how-it-works" class="hide-sm">Workflow</a>
+        <a href="#download" class="hide-sm">Download APK</a>
+        <a href="/admin" class="btn btn-outline" style="padding:8px 14px; font-size:0.85rem;">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+            aria-hidden="true">
+            <rect x="3" y="3" width="7" height="9" rx="1" />
+            <rect x="14" y="3" width="7" height="5" rx="1" />
+            <rect x="14" y="12" width="7" height="9" rx="1" />
+            <rect x="3" y="16" width="7" height="5" rx="1" />
+          </svg>
+          Admin Portal
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero" style="border-top:none;">
+      <div class="hero-grid">
+        <div class="hero-stagger">
+          <span class="pill">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            OWNGO WALLET PAYMENT PLATFORM
+          </span>
+          <h1>Simple Amount Entry. Instant UPI QR &amp; Cash Control.</h1>
+          <p class="hero-copy">
+            Built for drivers in <strong style="color:#f8fafc;">Owngo Wallet</strong>.
+            Enter any amount, generate a locked Dynamic UPI QR or log cash collected, verify settlements live with voice
+            alerts,
+            and track monthly revenue in the Admin Console.
+          </p>
+          <div class="hero-actions">
+            <a href="/download/owngo-wallet.apk" class="btn btn-primary">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"
+                aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Download Owngo Wallet APK
+            </a>
+            <a href="/admin" class="btn btn-outline">Admin Console</a>
+          </div>
+          <div class="trust-strip">
+            <span class="trust-item">
+              <svg width="16" height="16" fill="none" stroke="#10b981" stroke-width="2" viewBox="0 0 24 24"
+                aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              Zero Extra Permissions Needed
+            </span>
+            <span class="trust-item">
+              <svg width="16" height="16" fill="none" stroke="#fbbf24" stroke-width="2" viewBox="0 0 24 24"
+                aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              Razorpay Dynamic UPI QR
+            </span>
+            <span class="trust-item">
+              <svg width="16" height="16" fill="none" stroke="#34d399" stroke-width="2" viewBox="0 0 24 24"
+                aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="M12 5l7 7-7 7" />
+              </svg>
+              English &amp; தமிழ் Support
+            </span>
+          </div>
+        </div>
+
+        <div class="sim-card hero-stagger" aria-label="Interactive Flow Preview">
+          <div class="sim-tabs" role="tablist">
+            <button class="sim-tab active" data-step="0" role="tab" aria-selected="true">1. Enter Amount</button>
+            <button class="sim-tab" data-step="1" role="tab" aria-selected="false">2. Dynamic QR</button>
+            <button class="sim-tab" data-step="2" role="tab" aria-selected="false">3. Settled</button>
+          </div>
+
+          <div class="wallet-screen">
+            <div class="ws-top">
+              <span>OWNGO WALLET</span>
+              <span class="mono" id="liveBadge">LIVE DB STATS</span>
+            </div>
+            <div class="ws-bal mono" id="simBalance">₹0.00</div>
+            <div style="font-size:0.78rem; color:#d1fae5;" id="simSubLabel">Today's Verified Collections</div>
+            <div class="ws-stats">
+              <div class="ws-stat"><span>PAYMENTS</span><strong class="mono" id="simTrips">0</strong></div>
+              <div class="ws-stat"><span>QR PAID</span><strong class="mono" id="simUpi">₹0</strong></div>
+              <div class="ws-stat"><span>CASH HAND</span><strong class="mono" id="simCash"
+                  style="color:#fbbf24;">₹0</strong></div>
+            </div>
+          </div>
+
+          <div class="sim-stage">
+            <div>
+              <div class="sim-badge" id="simBadge">STEP 1 • MANUAL AMOUNT ENTRY</div>
+              <div style="font-weight:700; font-size:0.95rem;" id="simTitle">Driver Enters ₹145.00 in Wallet</div>
+              <div style="font-size:0.82rem; color:var(--text-tertiary);" id="simDesc">Type amount or tap preset chip
+                and choose Show UPI QR or Cash collected.</div>
+            </div>
+            <div class="qr-mini" aria-hidden="true">
+              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7" />
+                <rect x="14" y="3" width="7" height="7" />
+                <rect x="3" y="14" width="7" height="7" />
+                <path d="M14 14h3v3h-3zM18 14h3v3M14 20h7" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="sec-head reveal">
+        <div class="sec-kicker">Clean Driver Wallet Architecture</div>
+        <h2 class="sec-title">Zero Leakage Cash &amp; UPI Accounting</h2>
+        <p class="sec-sub">Every manually entered UPI QR payment and cash deposit is tracked cleanly in PostgreSQL.</p>
+      </div>
+
+      <div class="grid-3">
+        <article class="card reveal">
+          <div class="icon-box"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+              viewBox="0 0 24 24">
+              <rect x="4" y="4" width="16" height="16" rx="2" />
+              <path d="M9 9h6M9 13h4" />
+            </svg></div>
+          <h3>Fast Amount Entry</h3>
+          <p>Lightweight Android wallet with ₹ amount keypad, quick preset chips, and zero background battery drain or
+            intrusive permissions.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon-box"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+              viewBox="0 0 24 24">
+              <rect x="2" y="5" width="20" height="14" rx="2" />
+              <line x1="2" y1="10" x2="22" y2="10" />
+            </svg></div>
+          <h3>Razorpay Dynamic UPI QR</h3>
+          <p>Generates locked single-use UPI QR codes inside the app and credits the driver wallet live when payment
+            succeeds.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon-box"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+              viewBox="0 0 24 24">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            </svg></div>
+          <h3>Soundbox Voice Confirmation</h3>
+          <p>Speaks exact payment confirmation aloud and dismisses the QR dialog automatically once payment settles.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon-box"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+              viewBox="0 0 24 24">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="M9 12l2 2 4-4" />
+            </svg></div>
+          <h3>Cash Deposit &amp; Collect Settlement</h3>
+          <p>Admin sees Cash in Hand vs QR Paid per driver. Clicking Collect zeroes Cash in Hand and adds it to
+            Collected Payment.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon-box"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+              viewBox="0 0 24 24">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+            </svg></div>
+          <h3>Driver Wallet + தமிழ் Mode</h3>
+          <p>Driver login (Name, ID, Password), UPI/Cash payment history, filterable ledger, and instant English / தமிழ்
+            toggle.</p>
+        </article>
+        <article class="card reveal">
+          <div class="icon-box"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+              viewBox="0 0 24 24">
+              <line x1="18" y1="20" x2="18" y2="10" />
+              <line x1="12" y1="20" x2="12" y2="4" />
+              <line x1="6" y1="20" x2="6" y2="14" />
+            </svg></div>
+          <h3>Monthly Revenue &amp; Ops Console</h3>
+          <p>Filter revenue by Month and Driver, inspect QR vs Cash analytics charts, and export CSV reconciliation
+            ledgers.</p>
+        </article>
+      </div>
+
+      <div class="apps-row reveal">
+        <span class="app-chip">Manual Amount Entry</span>
+        <span class="app-chip">In-App Dynamic UPI QR</span>
+        <span class="app-chip">Cash in Hand Settlement</span>
+        <span class="app-chip">Monthly Revenue Filter</span>
+      </div>
+    </section>
+
+    <section id="how-it-works">
+      <div class="sec-head reveal">
+        <div class="sec-kicker">3-Step Wallet Flow</div>
+        <h2 class="sec-title">Zero Friction for Drivers. Full Audit for Owngo Wallet.</h2>
+      </div>
+      <div class="grid-3">
+        <div class="card reveal">
+          <div class="mono" style="color:var(--brand-amber); font-weight:700; margin-bottom:10px;">01 / SIGN IN</div>
+          <h3>Driver Wallet Login</h3>
+          <p>Driver logs in with Name, Driver ID &amp; Password — ready immediately without granting any system
+            permissions.</p>
+        </div>
+        <div class="card reveal">
+          <div class="mono" style="color:var(--brand-amber); font-weight:700; margin-bottom:10px;">02 / COLLECT</div>
+          <h3>Enter Amount -> QR or Cash</h3>
+          <p>Driver types the payment amount and taps Show UPI QR for digital payment or logs Cash with confirmation.
+          </p>
+        </div>
+        <div class="card reveal">
+          <div class="mono" style="color:var(--brand-amber); font-weight:700; margin-bottom:10px;">03 / DEPOSIT</div>
+          <h3>Monthly Reconciliation</h3>
+          <p>Office collects Cash in Hand with one click in Admin — resetting pending cash to ₹0 and updating Collected
+            Payment.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="download">
+      <div class="download-box reveal">
+        <div>
+          <span class="pill" style="margin-bottom:12px;">ANDROID 8.0+ • LIGHTWEIGHT APK</span>
+          <h2 class="font-head" style="font-size:1.75rem; margin-bottom:8px;">Download Owngo Wallet APK</h2>
+          <p style="color:var(--text-tertiary);">Fast, lightweight Android wallet with live HTTPS sync and bilingual
+            English / தமிழ் UI.</p>
+          <div class="install-steps">
+            <div>1. Download <span class="mono">Owngo-Wallet.apk</span> and install on Android.</div>
+            <div>2. Sign in with Name, Driver ID &amp; Password created in Admin Console.</div>
+            <div>3. Enter any amount and tap Show UPI QR or Cash immediately.</div>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <a href="/download/owngo-wallet.apk" class="btn btn-primary" style="width:100%;">Download Owngo Wallet APK
+            (v2.9.3)</a>
+          <a href="/admin" class="btn btn-outline" style="width:100%;">Open Admin Console</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>Owngo Wallet • PostgreSQL + Razorpay</span>
+      <span><a href="/admin" style="color:var(--brand-emerald);">Admin Console</a></span>
+    </div>
+  </footer>
+
+  <script>
+    const steps = [
+      { badge: 'STEP 1 • MANUAL AMOUNT ENTRY', title: 'Enter Payment Amount in Wallet', desc: 'Type any amount or tap a quick preset chip and select Show UPI QR or Cash.' },
+      { badge: 'STEP 2 • LOCKED RAZORPAY UPI QR', title: 'In-App Single-Use QR Displayed', desc: 'Customer scans the locked QR. Switch to Cash or Cancel anytime with confirmation.' },
+      { badge: 'STEP 3 • WEBHOOK + VOICE CONFIRMED', title: 'Live PostgreSQL Settlement', desc: 'Voice alerts payment confirmation and updates Wallet, History & Admin Monthly totals.' }
+    ];
+    let activeStep = 0;
+    function setSimStep(idx) {
+      activeStep = idx;
+      const s = steps[idx];
+      document.getElementById('simBadge').textContent = s.badge;
+      document.getElementById('simTitle').textContent = s.title;
+      document.getElementById('simDesc').textContent = s.desc;
+      document.querySelectorAll('.sim-tab').forEach((btn, i) => btn.classList.toggle('active', i === idx));
+    }
+    async function loadLivePublicStats() {
+      try {
+        const res = await fetch('/api/public/stats');
+        if (!res.ok) return;
+        const d = await res.json();
+        document.getElementById('simBalance').textContent = '₹' + Number(d.todayEarningsInr || 0).toFixed(2);
+        document.getElementById('simTrips').textContent = String(d.todayPayments || 0);
+        document.getElementById('simUpi').textContent = '₹' + Math.round(Number(d.todayUpiPaidInr || 0));
+        document.getElementById('simCash').textContent = '₹' + Math.round(Number(d.cashInHandInr || 0));
+      } catch (_) { }
+    }
+    loadLivePublicStats();
+    document.querySelectorAll('.sim-tab').forEach((btn) => btn.addEventListener('click', () => setSimStep(Number(btn.dataset.step))));
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduceMotion) setInterval(() => setSimStep((activeStep + 1) % steps.length), 3600);
+    window.addEventListener('DOMContentLoaded', () => {
+      if (reduceMotion || typeof gsap === 'undefined') return;
+      gsap.from('.hero-stagger', { opacity: 0, y: 18, duration: 0.6, stagger: 0.12, ease: 'power2.out' });
+      if (typeof ScrollTrigger !== 'undefined') {
+        gsap.registerPlugin(ScrollTrigger);
+        document.querySelectorAll('.reveal').forEach((el) => {
+          gsap.from(el, { opacity: 0, y: 16, duration: 0.45, ease: 'power1.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
+        });
+      }
+    });
+  </script>
+</body>
+
+</html>

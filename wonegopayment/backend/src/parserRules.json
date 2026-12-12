@@ -1,0 +1,43 @@
+{
+  "version": "1.1.0-rapido",
+  "dedupWindowSeconds": 90,
+  "minFareInr": 10,
+  "maxFareInr": 5000,
+  "apps": [
+    {
+      "appKey": "rapido",
+      "displayName": "Rapido Captain",
+      "packageNames": [
+        "com.rapido.rider",
+        "com.rapido.captain"
+      ],
+      "collectCashKeywords": [
+        "collect cash",
+        "cash to collect",
+        "collect from customer",
+        "collect amount",
+        "payable cash",
+        "amount to collect"
+      ],
+      "rideEndScreenMarkers": [
+        "trip completed",
+        "ride completed",
+        "collect cash",
+        "cash to collect",
+        "total fare",
+        "rate customer"
+      ],
+      "onlinePaidBlockKeywords": [
+        "paid online",
+        "online payment",
+        "prepaid",
+        "wallet paid",
+        "collect ₹0",
+        "collect rs 0",
+        "₹0 to collect",
+        "already paid"
+      ],
+      "amountRegex": "(?:₹|rs\\.?|inr)\\s*([0-9]{2,4}(?:\\.[0-9]{1,2})?)"
+    }
+  ]
+}
