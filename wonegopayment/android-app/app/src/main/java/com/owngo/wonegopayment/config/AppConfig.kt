@@ -19,6 +19,7 @@ object AppConfig {
     private const val KEY_DETECTED_FARE_AMOUNT = "detected_fare_amount"
     private const val KEY_DETECTED_FARE_SOURCE = "detected_fare_source"
     private const val KEY_DETECTED_FARE_AT = "detected_fare_at"
+    private const val KEY_LAST_SEEN_COLLECTION_ID = "last_seen_collection_id"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -146,5 +147,12 @@ object AppConfig {
             .remove(KEY_DETECTED_FARE_SOURCE)
             .remove(KEY_DETECTED_FARE_AT)
             .apply()
+    }
+
+    fun getLastSeenCollectionId(context: Context): String =
+        prefs(context).getString(KEY_LAST_SEEN_COLLECTION_ID, "") ?: ""
+
+    fun setLastSeenCollectionId(context: Context, collectionId: String) {
+        prefs(context).edit().putString(KEY_LAST_SEEN_COLLECTION_ID, collectionId).apply()
     }
 }

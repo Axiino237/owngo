@@ -52,6 +52,13 @@ data class TripItem(
     val paidAt: String? = null
 )
 
+data class CashCollectionInfo(
+    val collectionId: String = "",
+    val amountInr: Double = 0.0,
+    val collectedBy: String = "Admin",
+    val collectedAt: String = ""
+)
+
 data class DriverSummaryResponse(
     val ok: Boolean = false,
     val driver: DriverProfile? = null,
@@ -66,6 +73,7 @@ data class DriverSummaryResponse(
     val totalEarningsInr: Double = 0.0,
     val todayTrips: List<TripItem> = emptyList(),
     val recentTrips: List<TripItem> = emptyList(),
+    val latestCashCollection: CashCollectionInfo? = null,
     val unauthorized: Boolean = false
 )
 

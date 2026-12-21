@@ -1,6 +1,8 @@
 package com.owngo.wonegopayment
 
 import android.app.Dialog
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -11,9 +13,11 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
+import androidx.core.app.NotificationCompat
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
@@ -894,7 +898,29 @@ class MainActivity : AppCompatActivity() {
         } else {
             llCashDepositBanner.setBackgroundResource(R.drawable.bg_badge_green)
             tvCashDepositBanner.setTextColor(Color.parseColor("#34D399"))
-            tvCashDepositBanner.text = AppStrings.cashSettled(this)
+            val latestCol = summary.latestCashCollection
+            tvCashDepositBanner.text = if (latestCol != null && latestCol.amountInr > 0) {
+                String.format(Locale.US, "✅ Cash Submitted: ₹%.2f (%s)", latestCol.amountInr, latestCol.collectedBy)
+            } else {
+                AppStrings.cashSettled(this)
+            }
+        }
+
+        summary.latestCashCollection?.let { col ->
+            if (col.collectionId.isNotBlank() && col.collectionId != AppConfig.getLastSeenCollectionId(this)) {
+                val prevId = AppConfig.getLastSeenCollectionId(this)
+                AppConfig.setLastSeenCollectionId(this, col.collectionId)
+                if (prevId.isNotBlank() || summary.cashInHandInr <= 0.0) {
+                    showCashSubmittedNotification(col.amountInr, col.collectedBy)
+                    if (!isFinishing && !isDestroyed) {
+                        AlertDialog.Builder(this)
+                            .setTitle("✅ Cash Submitted")
+                            .setMessage(String.format(Locale.US, "₹%.2f cash submission confirmed by %s.", col.amountInr, col.collectedBy))
+                            .setPositiveButton("OK", null)
+                            .show()
+                    }
+                }
+            }
         }
 
         val sourceTrips = summary.recentTrips.ifEmpty { summary.todayTrips }
@@ -1085,6 +1111,23 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun showCashSubmittedNotification(amountInr: Double, collectedBy: String) {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val channelId = "owngo_cash_submitted"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val ch = NotificationChannel(channelId, "Cash Submissions", NotificationManager.IMPORTANCE_HIGH)
+            nm.createNotificationChannel(ch)
+        }
+        val msg = String.format(Locale.US, "₹%.2f cash received by %s", amountInr, collectedBy)
+        val notif = NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.drawable.owngo_wallet_logo)
+            .setContentTitle("✅ Cash Submitted")
+            .setContentText(msg)
+            .setAutoCancel(true)
+            .build()
+        runCatching { nm.notify(2002, notif) }
     }
 
     override fun onDestroy() {
