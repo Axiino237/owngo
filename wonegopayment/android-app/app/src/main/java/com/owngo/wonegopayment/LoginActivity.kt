@@ -33,10 +33,12 @@ class LoginActivity : AppCompatActivity() {
 
         val etPhone = findViewById<EditText>(R.id.etLoginPhone)
         val etPass = findViewById<EditText>(R.id.etLoginPin)
+        val etBackendUrl = findViewById<EditText>(R.id.etBackendUrl)
         val btnLogin = findViewById<Button>(R.id.btnLogin)
 
         val savedPhone = AppConfig.getPhoneNumber(this).ifBlank { AppConfig.getDriverId(this) }
         if (savedPhone.isNotBlank()) etPhone.setText(savedPhone)
+        etBackendUrl.setText(AppConfig.getBackendBaseUrl(this))
 
         btnLogin.setOnClickListener {
             val phoneOrId = etPhone.text.toString().trim()
@@ -45,6 +47,17 @@ class LoginActivity : AppCompatActivity() {
             if (phoneOrId.isEmpty() || password.isEmpty()) {
                 Toast.makeText(this, "Enter Phone Number & Password", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
+            }
+
+            val rawUrl = etBackendUrl.text.toString().trim()
+            if (rawUrl.isNotEmpty()) {
+                val normalizedUrl = if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) {
+                    rawUrl
+                } else {
+                    "http://$rawUrl"
+                }
+                AppConfig.setBackendBaseUrl(this, normalizedUrl)
+                etBackendUrl.setText(AppConfig.getBackendBaseUrl(this))
             }
 
             btnLogin.isEnabled = false

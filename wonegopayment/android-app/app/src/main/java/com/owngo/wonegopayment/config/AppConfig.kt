@@ -13,6 +13,7 @@ object AppConfig {
     private const val KEY_TAMIL_ENABLED = "tamil_lang_enabled"
     private const val KEY_PENDING_QR_RIDE_ID = "pending_qr_ride_id"
     private const val KEY_CACHED_SUMMARY_JSON = "cached_driver_summary_json"
+    private const val KEY_BACKEND_BASE_URL = "backend_base_url"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -78,8 +79,18 @@ object AppConfig {
         prefs(context).edit().remove(KEY_PENDING_QR_RIDE_ID).commit()
     }
 
-    fun getBackendBaseUrl(@Suppress("UNUSED_PARAMETER") context: Context): String =
-        BuildConfig.BACKEND_BASE_URL.trimEnd('/')
+    fun getBackendBaseUrl(context: Context): String {
+        val saved = prefs(context).getString(KEY_BACKEND_BASE_URL, null)?.trim()?.trimEnd('/')
+        return if (!saved.isNullOrBlank()) saved else BuildConfig.BACKEND_BASE_URL.trimEnd('/')
+    }
+
+    fun setBackendBaseUrl(context: Context, url: String) {
+        val normalized = url.trim().trimEnd('/')
+        prefs(context).edit().apply {
+            if (normalized.isBlank()) remove(KEY_BACKEND_BASE_URL)
+            else putString(KEY_BACKEND_BASE_URL, normalized)
+        }.apply()
+    }
 
     fun isTamilEnabled(context: Context): Boolean =
         prefs(context).getBoolean(KEY_TAMIL_ENABLED, false)
