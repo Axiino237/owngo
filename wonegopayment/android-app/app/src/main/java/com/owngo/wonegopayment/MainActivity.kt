@@ -195,7 +195,7 @@ class MainActivity : AppCompatActivity() {
             val detected = ParserRuleEngine.processText(this, "com.rapido.captain", mockText, "NOTIFICATION")
             if (detected != null) {
                 applyDetectedFareToUi()
-                switchTab(0)
+                selectTab(0)
                 Toast.makeText(this, "Mock Rapido notification read: ₹$detected", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(this, "Mock Rapido text did not match parser rules", Toast.LENGTH_SHORT).show()
