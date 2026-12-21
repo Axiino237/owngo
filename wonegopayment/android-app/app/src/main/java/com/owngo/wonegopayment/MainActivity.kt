@@ -1083,7 +1083,7 @@ class MainActivity : AppCompatActivity() {
             tvDetectedFareBadge.text = if (locked) {
                 "🔒 Rapido Fare: ₹$formatted (Locked by Admin)"
             } else {
-                "⚡ Detected from Rapido: ₹$formatted (Editable)"
+                "⚡ Detected from Rapido: ₹$formatted"
             }
         } else {
             detectedSourceLayer = null
