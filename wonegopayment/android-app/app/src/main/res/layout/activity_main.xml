@@ -850,6 +850,17 @@
                         android:textAllCaps="false"
                         android:textColor="#34D399"
                         app:strokeColor="#283548" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnTestMockRapido"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Simulate Mock Rapido Notification (₹145)"
+                        android:textAllCaps="false"
+                        android:textColor="#FBBF24"
+                        app:strokeColor="#283548" />
                 </LinearLayout>
 
                 <!-- Account Info Card -->

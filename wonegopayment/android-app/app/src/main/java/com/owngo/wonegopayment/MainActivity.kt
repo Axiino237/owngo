@@ -182,12 +182,24 @@ class MainActivity : AppCompatActivity() {
         btnCollectCash = findViewById(R.id.btnCollectCash)
         btnEnableNotificationAccess = findViewById(R.id.btnEnableNotificationAccess)
         btnEnableAccessibilityAccess = findViewById(R.id.btnEnableAccessibilityAccess)
+        val btnTestMockRapido = findViewById<MaterialButton>(R.id.btnTestMockRapido)
 
         btnEnableNotificationAccess.setOnClickListener {
             runCatching { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         }
         btnEnableAccessibilityAccess.setOnClickListener {
             runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        }
+        btnTestMockRapido.setOnClickListener {
+            val mockText = "Rapido Captain | Trip Completed - Collect Cash ₹145 from customer"
+            val detected = ParserRuleEngine.processText(this, "com.rapido.captain", mockText, "NOTIFICATION")
+            if (detected != null) {
+                applyDetectedFareToUi()
+                switchTab(0)
+                Toast.makeText(this, "Mock Rapido notification read: ₹$detected", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "Mock Rapido text did not match parser rules", Toast.LENGTH_SHORT).show()
+            }
         }
         ContextCompat.registerReceiver(
             this,
