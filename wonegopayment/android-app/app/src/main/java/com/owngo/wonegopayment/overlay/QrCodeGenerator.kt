@@ -1,8 +1,24 @@
 package com.owngo.wonegopayment.overlay
 
 import android.graphics.Bitmap
+import android.graphics.Color
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
 
 object QrCodeGenerator {
+    fun generateQrBitmap(content: String, sizePx: Int = 520): Bitmap? = runCatching {
+        val hints = mapOf(EncodeHintType.MARGIN to 1)
+        val matrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, sizePx, sizePx, hints)
+        val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.RGB_565)
+        for (x in 0 until sizePx) {
+            for (y in 0 until sizePx) {
+                bmp.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
+            }
+        }
+        bmp
+    }.getOrNull()
+
     /**
      * Directly crops the official Razorpay QR square out of Razorpay's 674x1644 poster PNG
      * (no custom QR generation — preserves Razorpay's exact QR pixels at crisp high resolution).

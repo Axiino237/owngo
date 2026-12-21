@@ -76,6 +76,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.code.gson:gson:2.11.0")
 
-    // Razorpay QR Image Loader (Coil)
+    // Razorpay QR Image Loader (Coil) & Offline UPI QR Generator (ZXing)
     implementation("io.coil-kt:coil:2.7.0")
+    implementation("com.google.zxing:core:3.5.3")
 }

@@ -122,17 +122,19 @@ object BackendApiClient {
     suspend fun createManualPayment(
         context: Context,
         amountInr: Double,
-        paymentMethod: String // "QR" or "CASH"
+        paymentMethod: String, // "QR" or "CASH"
+        detectionLayer: String = "MANUAL_ENTRY",
+        rideApp: String = "Owngo Wallet"
     ): PaymentCreateResponse? = withContext(Dispatchers.IO) {
         val token = AppConfig.getDriverToken(context) ?: return@withContext null
         val url = "${AppConfig.getBackendBaseUrl(context)}/api/rides/detect"
         val payload = mapOf(
             "driverId" to AppConfig.getDriverId(context),
-            "rideApp" to "Owngo Wallet",
+            "rideApp" to rideApp,
             "amountInr" to amountInr,
-            "detectionLayer" to "MANUAL_ENTRY",
+            "detectionLayer" to detectionLayer,
             "paymentMethod" to paymentMethod,
-            "rawSnippet" to "Manual $paymentMethod ₹$amountInr"
+            "rawSnippet" to "$detectionLayer $paymentMethod ₹$amountInr"
         )
         runCatching {
             val req = Request.Builder()
@@ -281,6 +283,17 @@ object BackendApiClient {
                 if (!res.isSuccessful) return@use null
                 val body = res.body?.string() ?: return@use null
                 gson.fromJson(body, DriverTripsPageResponse::class.java)
+            }
+        }.getOrNull()
+    }
+
+    suspend fun fetchParserRules(context: Context): String? = withContext(Dispatchers.IO) {
+        val url = "${AppConfig.getBackendBaseUrl(context)}/api/config/parser-rules"
+        runCatching {
+            val req = Request.Builder().url(url).get().build()
+            client.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) return@use null
+                res.body?.string()
             }
         }.getOrNull()
     }

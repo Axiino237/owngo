@@ -317,6 +317,20 @@
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
+                    <TextView
+                        android:id="@+id/tvDetectedFareBadge"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_badge_green"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="6dp"
+                        android:text="Detected from Rapido"
+                        android:textColor="#34D399"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilAmountInput"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
@@ -814,6 +828,28 @@
                         android:minHeight="44dp"
                         android:text="Switch to Tamil (தமிழ்)"
                         android:textColor="#CBD5E1" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnEnableNotificationAccess"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Enable Rapido Notification Reader"
+                        android:textAllCaps="false"
+                        android:textColor="#34D399"
+                        app:strokeColor="#283548" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnEnableAccessibilityAccess"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Enable Rapido Screen Reader"
+                        android:textAllCaps="false"
+                        android:textColor="#34D399"
+                        app:strokeColor="#283548" />
                 </LinearLayout>
 
                 <!-- Account Info Card -->

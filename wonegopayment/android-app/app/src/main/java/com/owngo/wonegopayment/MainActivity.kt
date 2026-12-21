@@ -1,8 +1,10 @@
 package com.owngo.wonegopayment
 
 import android.app.Dialog
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
@@ -10,6 +12,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.text.Editable
 import android.text.TextWatcher
@@ -29,15 +32,20 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import coil.load
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputLayout
+import com.google.gson.Gson
 import com.owngo.wonegopayment.config.AppConfig
 import com.owngo.wonegopayment.config.AppStrings
 import com.owngo.wonegopayment.network.BackendApiClient
 import com.owngo.wonegopayment.network.DriverSummaryResponse
 import com.owngo.wonegopayment.network.PaymentCreateResponse
 import com.owngo.wonegopayment.network.TripItem
+import com.owngo.wonegopayment.overlay.QrCodeGenerator
+import com.owngo.wonegopayment.parser.ParserRuleEngine
+import com.owngo.wonegopayment.parser.ParserRulesConfig
 import com.owngo.wonegopayment.service.PendingQrGuardService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -81,9 +89,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvCashDepositBanner: TextView
 
     private lateinit var tilAmountInput: TextInputLayout
+    private lateinit var tvDetectedFareBadge: TextView
     private lateinit var etManualAmount: EditText
     private lateinit var btnGenerateQr: MaterialButton
     private lateinit var btnCollectCash: MaterialButton
+    private lateinit var btnEnableNotificationAccess: MaterialButton
+    private lateinit var btnEnableAccessibilityAccess: MaterialButton
 
     private lateinit var llRecentPreviewContainer: LinearLayout
     private lateinit var llTripsContainer: LinearLayout
@@ -110,7 +121,15 @@ class MainActivity : AppCompatActivity() {
     private var activeQrDialog: Dialog? = null
     private var activeQrImageView: ImageView? = null
     private var qrPollingJob: Job? = null
+    private var detectedSourceLayer: String? = null
     private var tts: TextToSpeech? = null
+    private val rapidoFareReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == ParserRuleEngine.ACTION_RAPIDO_FARE_DETECTED) {
+                applyDetectedFareToUi()
+            }
+        }
+    }
     private val utcIsoParser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
         timeZone = TimeZone.getTimeZone("UTC")
     }
@@ -157,9 +176,26 @@ class MainActivity : AppCompatActivity() {
         tvCashDepositBanner = findViewById(R.id.tvCashDepositBanner)
 
         tilAmountInput = findViewById(R.id.tilAmountInput)
+        tvDetectedFareBadge = findViewById(R.id.tvDetectedFareBadge)
         etManualAmount = findViewById(R.id.etManualAmount)
         btnGenerateQr = findViewById(R.id.btnGenerateQr)
         btnCollectCash = findViewById(R.id.btnCollectCash)
+        btnEnableNotificationAccess = findViewById(R.id.btnEnableNotificationAccess)
+        btnEnableAccessibilityAccess = findViewById(R.id.btnEnableAccessibilityAccess)
+
+        btnEnableNotificationAccess.setOnClickListener {
+            runCatching { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+        }
+        btnEnableAccessibilityAccess.setOnClickListener {
+            runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        }
+        ContextCompat.registerReceiver(
+            this,
+            rapidoFareReceiver,
+            IntentFilter(ParserRuleEngine.ACTION_RAPIDO_FARE_DETECTED),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        applyDetectedFareToUi()
 
         llRecentPreviewContainer = findViewById(R.id.llRecentPreviewContainer)
         llTripsContainer = findViewById(R.id.llTripsContainer)
@@ -310,12 +346,24 @@ class MainActivity : AppCompatActivity() {
 
         uiScope.launch {
             try {
-                val created = BackendApiClient.createManualPayment(this@MainActivity, amount, "QR")
+                val layer = when (detectedSourceLayer) {
+                    "NOTIFICATION" -> "RAPIDO_NOTIFICATION"
+                    "SCREEN" -> "RAPIDO_SCREEN"
+                    else -> "MANUAL_ENTRY"
+                }
+                val rideApp = if (detectedSourceLayer != null) "Rapido Captain" else "Owngo Wallet"
+                val created = BackendApiClient.createManualPayment(
+                    this@MainActivity,
+                    amount,
+                    "QR",
+                    detectionLayer = layer,
+                    rideApp = rideApp
+                )
                 if (created?.status == "UNAUTHORIZED") {
                     handleUnauthorizedSession()
                     return@launch
                 }
-                if (created == null || !created.ok || created.qrImageUrl.isNullOrBlank()) {
+                if (created == null || !created.ok || (created.qrImageUrl.isNullOrBlank() && created.upiString.isNullOrBlank())) {
                     Toast.makeText(
                         this@MainActivity,
                         "Could not generate Razorpay QR. Please check internet & try again.",
@@ -323,6 +371,9 @@ class MainActivity : AppCompatActivity() {
                     ).show()
                     return@launch
                 }
+                AppConfig.clearDetectedFare(this@MainActivity)
+                detectedSourceLayer = null
+                applyDetectedFareToUi()
                 showInAppQrDialog(created)
             } finally {
                 btnGenerateQr.isEnabled = true
@@ -346,12 +397,27 @@ class MainActivity : AppCompatActivity() {
                 btnCollectCash.isEnabled = false
                 uiScope.launch {
                     try {
-                        val res = BackendApiClient.createManualPayment(this@MainActivity, amount, "CASH")
+                        val layer = when (detectedSourceLayer) {
+                            "NOTIFICATION" -> "RAPIDO_NOTIFICATION"
+                            "SCREEN" -> "RAPIDO_SCREEN"
+                            else -> "MANUAL_ENTRY"
+                        }
+                        val rideApp = if (detectedSourceLayer != null) "Rapido Captain" else "Owngo Wallet"
+                        val res = BackendApiClient.createManualPayment(
+                            this@MainActivity,
+                            amount,
+                            "CASH",
+                            detectionLayer = layer,
+                            rideApp = rideApp
+                        )
                         if (res?.status == "UNAUTHORIZED") {
                             handleUnauthorizedSession()
                             return@launch
                         }
                         if (res != null && res.ok) {
+                            AppConfig.clearDetectedFare(this@MainActivity)
+                            detectedSourceLayer = null
+                            applyDetectedFareToUi()
                             etManualAmount.setText("")
                             loadedTripsList.clear()
                             Toast.makeText(
@@ -438,6 +504,14 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     AppStrings.scanToPay(this@MainActivity)
                 }
+            }
+        } else if (!payment.upiString.isNullOrBlank()) {
+            uiScope.launch {
+                val qrBmp = withContext(Dispatchers.Default) {
+                    QrCodeGenerator.generateQrBitmap(payment.upiString, 520)
+                }
+                if (qrBmp != null) ivQr.setImageBitmap(qrBmp)
+                tvStatus.text = AppStrings.scanToPay(this@MainActivity)
             }
         }
 
@@ -949,15 +1023,61 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun applyDetectedFareToUi() {
+        val detected = AppConfig.getDetectedFareAmount(this)
+        val detectedAt = AppConfig.getDetectedFareTimestamp(this)
+        val isFresh = detected != null && (System.currentTimeMillis() - detectedAt) < 15 * 60 * 1000L
+        val presetIds = listOf(R.id.btnPreset50, R.id.btnPreset100, R.id.btnPreset150, R.id.btnPreset200)
+
+        if (isFresh && detected != null) {
+            detectedSourceLayer = AppConfig.getDetectedFareSource(this).ifBlank { "NOTIFICATION" }
+            val formatted = if (detected % 1.0 == 0.0) detected.toInt().toString() else "%.2f".format(Locale.US, detected)
+            etManualAmount.setText(formatted)
+            etManualAmount.setSelection(etManualAmount.text.length)
+
+            val locked = AppConfig.isDetectedAmountLocked(this)
+            etManualAmount.isEnabled = !locked
+            etManualAmount.isFocusable = !locked
+            etManualAmount.isFocusableInTouchMode = !locked
+            presetIds.forEach { findViewById<View>(it)?.visibility = if (locked) View.GONE else View.VISIBLE }
+
+            tvDetectedFareBadge.visibility = View.VISIBLE
+            tvDetectedFareBadge.text = if (locked) {
+                "🔒 Rapido Fare: ₹$formatted (Locked by Admin)"
+            } else {
+                "⚡ Detected from Rapido: ₹$formatted (Editable)"
+            }
+        } else {
+            detectedSourceLayer = null
+            etManualAmount.isEnabled = true
+            etManualAmount.isFocusable = true
+            etManualAmount.isFocusableInTouchMode = true
+            presetIds.forEach { findViewById<View>(it)?.visibility = View.VISIBLE }
+            tvDetectedFareBadge.visibility = View.GONE
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        applyDetectedFareToUi()
         if (AppConfig.isLoggedIn(this)) {
             refreshDriverSummary()
+            uiScope.launch {
+                val rulesJson = BackendApiClient.fetchParserRules(this@MainActivity)
+                if (!rulesJson.isNullOrBlank()) {
+                    val parsed = runCatching { Gson().fromJson(rulesJson, ParserRulesConfig::class.java) }.getOrNull()
+                    if (parsed != null) {
+                        AppConfig.saveParserRulesJson(this@MainActivity, rulesJson, parsed.lockDetectedAmount)
+                        applyDetectedFareToUi()
+                    }
+                }
+            }
         }
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        runCatching { unregisterReceiver(rapidoFareReceiver) }
         dismissQrDialog()
         tts?.stop()
         tts?.shutdown()

@@ -14,6 +14,11 @@ object AppConfig {
     private const val KEY_PENDING_QR_RIDE_ID = "pending_qr_ride_id"
     private const val KEY_CACHED_SUMMARY_JSON = "cached_driver_summary_json"
     private const val KEY_BACKEND_BASE_URL = "backend_base_url"
+    private const val KEY_PARSER_RULES_JSON = "parser_rules_json"
+    private const val KEY_LOCK_DETECTED_AMOUNT = "lock_detected_amount"
+    private const val KEY_DETECTED_FARE_AMOUNT = "detected_fare_amount"
+    private const val KEY_DETECTED_FARE_SOURCE = "detected_fare_source"
+    private const val KEY_DETECTED_FARE_AT = "detected_fare_at"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -101,4 +106,45 @@ object AppConfig {
 
     fun getFallbackUpiVpa(): String = BuildConfig.FALLBACK_UPI_VPA
     fun getFallbackMerchantName(): String = BuildConfig.FALLBACK_MERCHANT_NAME
+
+    fun saveParserRulesJson(context: Context, json: String, lockDetectedAmount: Boolean) {
+        prefs(context).edit()
+            .putString(KEY_PARSER_RULES_JSON, json)
+            .putBoolean(KEY_LOCK_DETECTED_AMOUNT, lockDetectedAmount)
+            .apply()
+    }
+
+    fun getParserRulesJson(context: Context): String? =
+        prefs(context).getString(KEY_PARSER_RULES_JSON, null)
+
+    fun isDetectedAmountLocked(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_LOCK_DETECTED_AMOUNT, false)
+
+    fun setDetectedFare(context: Context, amountInr: Double, source: String) {
+        prefs(context).edit()
+            .putFloat(KEY_DETECTED_FARE_AMOUNT, amountInr.toFloat())
+            .putString(KEY_DETECTED_FARE_SOURCE, source)
+            .putLong(KEY_DETECTED_FARE_AT, System.currentTimeMillis())
+            .apply()
+    }
+
+    fun getDetectedFareAmount(context: Context): Double? {
+        if (!prefs(context).contains(KEY_DETECTED_FARE_AMOUNT)) return null
+        val v = prefs(context).getFloat(KEY_DETECTED_FARE_AMOUNT, -1f).toDouble()
+        return if (v > 0.0) v else null
+    }
+
+    fun getDetectedFareSource(context: Context): String =
+        prefs(context).getString(KEY_DETECTED_FARE_SOURCE, "") ?: ""
+
+    fun getDetectedFareTimestamp(context: Context): Long =
+        prefs(context).getLong(KEY_DETECTED_FARE_AT, 0L)
+
+    fun clearDetectedFare(context: Context) {
+        prefs(context).edit()
+            .remove(KEY_DETECTED_FARE_AMOUNT)
+            .remove(KEY_DETECTED_FARE_SOURCE)
+            .remove(KEY_DETECTED_FARE_AT)
+            .apply()
+    }
 }

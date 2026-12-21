@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Owngo Wallet</string>
+    <string name="accessibility_service_desc">Reads Rapido Captain cash fare screens to pre-fill Owngo Wallet QR payments automatically.</string>
 </resources>
