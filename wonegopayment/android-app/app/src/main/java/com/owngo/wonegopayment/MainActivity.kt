@@ -91,6 +91,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvTodayCash: TextView
     private lateinit var llCashDepositBanner: LinearLayout
     private lateinit var tvCashDepositBanner: TextView
+    private lateinit var tvSalaryDeductionBanner: TextView
 
     private lateinit var tilAmountInput: TextInputLayout
     private lateinit var tvDetectedFareBadge: TextView
@@ -178,6 +179,7 @@ class MainActivity : AppCompatActivity() {
         tvTodayCash = findViewById(R.id.tvTodayCash)
         llCashDepositBanner = findViewById(R.id.llCashDepositBanner)
         tvCashDepositBanner = findViewById(R.id.tvCashDepositBanner)
+        tvSalaryDeductionBanner = findViewById(R.id.tvSalaryDeductionBanner)
 
         tilAmountInput = findViewById(R.id.tilAmountInput)
         tvDetectedFareBadge = findViewById(R.id.tvDetectedFareBadge)
@@ -905,6 +907,15 @@ class MainActivity : AppCompatActivity() {
                 AppStrings.cashSettled(this)
             }
         }
+
+        val cashKept = summary.cashInHandInr.coerceAtLeast(0.0)
+        val netSalary = (25000.0 - cashKept).coerceAtLeast(0.0)
+        tvSalaryDeductionBanner.text = String.format(
+            Locale.US,
+            "Salary: ₹25,000 − Cash Kept: ₹%.0f = Net Payable: ₹%.0f",
+            cashKept,
+            netSalary
+        )
 
         summary.latestCashCollection?.let { col ->
             if (col.collectionId.isNotBlank() && col.collectionId != AppConfig.getLastSeenCollectionId(this)) {
